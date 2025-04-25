@@ -26,7 +26,7 @@ def retime_key_log(key_log, threshold):
     """
     return NotImplementedError()
 
-def convert_key_log(key_log):
+def key_log_to_array(key_log):
     """
     Converts a key_log to a 2D np.array of shape (6, frame_count)
     Example:
