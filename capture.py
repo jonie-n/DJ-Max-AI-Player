@@ -10,7 +10,7 @@ from pynput import keyboard
 Records screen and keyboard triggers during gameplay.
 Assuming video framerate is 30FPS **DO NOT CHANGE FPS** 
 The top left corner of the computer screen is recorded, with 
-resolution 960x540 and 30FPS. Meanwhile, key triggers are also recorded.
+resolution 960x544 and 30FPS. Meanwhile, key triggers are also recorded.
 
 To start recording, use:
     python3 capture.py 
@@ -39,10 +39,10 @@ accordingly. Also, we might want to crop the video, enhance contrast, or do any
 preprocessing needed to improve robustness of the model.
 """
 
-running = None 
+running = True 
 latest_frame = None 
 start_time = None
-fps = None
+fps = 30
 key_log = []
 frame_time_log = []
 frames = []
@@ -54,7 +54,7 @@ def start_mss_screen_record():
         sct = mss()
         while running:
             # tic = time()
-            frame = sct.grab({'top':65, 'left':0, 'width':960, 'height':540})
+            frame = sct.grab({'top':65, 'left':0, 'width':960, 'height':544})
             latest_frame = np.array(frame)[::2,::2,:3]
             frames.append(latest_frame)
             frame_time_log.append(time())
@@ -104,6 +104,7 @@ def save_video():
     tgk_frame_time = 0
     while i < len(frames)-1:
         if frame_time_log[i+1] > tgk_frame_time:
+            # frame = cv2.cvtColor(frames[i], cv2.COLOR_BGR2RGB)
             writer.append_data(frames[i], {'duration': frame_duration})
             tgk_frame_time += frame_duration
         else:
@@ -114,8 +115,6 @@ def save_video():
 
 def main():
     global latest_frame, running, start_time, fps
-    fps = 30
-    running = True 
     start_time = time()
     
     screen_capture = start_mss_screen_record()
@@ -135,8 +134,9 @@ def main():
         for entry in key_log:
             f.write(f"{entry[0]} {entry[0] // frame_time} {entry[1]} {entry[2]} \n")
     screen_capture.join()
-    sleep(1)
-    keyboard.Controller().press('q')
+    sleep(2)
+    control = keyboard.Controller()
+    control.press('q')
     keyboard_capture.join()
     print("Saving video")
     save_video()
