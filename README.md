@@ -10,7 +10,7 @@ Structure:
 
 
 Dev Notes:
-    Apr 25 
+    Apr 25 (Lixing)
         finished capture.py. Started writing function definition for 
         preprocess.py. Need to record more data. 
 
@@ -26,7 +26,7 @@ Dev Notes:
 
         Note: we need a working prototype by May 4!! presentation is on May 12!
 
-    Apr 26 
+    Apr 26 (Lixing)
         Added "s" command to capture.py, which stops recording and does not 
         save any data. Reduced video resolution to 480x272 (half of original).
         Added more data.
