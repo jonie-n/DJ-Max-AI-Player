@@ -10,13 +10,15 @@ from pynput import keyboard
 Records screen and keyboard triggers during gameplay.
 Assuming video framerate is 30FPS **DO NOT CHANGE FPS** 
 The top left corner of the computer screen is recorded, with 
-resolution 960x544 and 30FPS. Meanwhile, key triggers are also recorded.
+resolution 480x272 and 30FPS. Meanwhile, key triggers are also recorded.
 
 To start recording, use:
     python3 capture.py 
-To stop recording, click on the preview window then press:
+To stop and save recording, click on the preview window then press:
     q 
-
+To stop and not save recording, click on the preview window then press:
+    s
+    
 Key logs are formatted as:
     [timestamp] [framestamp] [action] [key]
     11.210010766983032 336.0 press a 
@@ -55,7 +57,11 @@ def start_mss_screen_record():
         while running:
             # tic = time()
             frame = sct.grab({'top':65, 'left':0, 'width':960, 'height':544})
-            latest_frame = np.array(frame)[::2,::2,:3]
+            # latest_frame = np.array(frame)[::4,::4,:3]
+            
+            # a faster conversion:
+            latest_frame = np.frombuffer(frame.rgb, dtype=np.uint8).reshape((frame.height, frame.width, 3))[::4,::4,:].copy()
+
             frames.append(latest_frame)
             frame_time_log.append(time())
             # print(f"frame time {(time() - tic)*1000:.4f}ms, rate {1/(time() - tic):.4f} fps",end='\r')
@@ -122,10 +128,21 @@ def main():
 
     while running:
         if latest_frame is not None:
-            cv2.imshow("screen", latest_frame)
-            if cv2.waitKey(1) == ord('q'):
+            cv2.imshow("screen", cv2.cvtColor(latest_frame, cv2.COLOR_RGB2BGR))
+            k = cv2.waitKey(1)
+            if k == ord('q'): # quit normally
                 running = False
                 break
+            elif k == ord('s'): # stop recording, no saving
+                print("Stopping recording")
+                running = False
+                cv2.destroyAllWindows()
+                screen_capture.join()
+                sleep(2)
+                control = keyboard.Controller()
+                control.press('q')
+                keyboard_capture.join()
+                exit(0)
     
     cv2.destroyAllWindows()
     frame_time = 1/fps

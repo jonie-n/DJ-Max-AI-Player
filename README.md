@@ -26,3 +26,11 @@ Dev Notes:
 
         Note: we need a working prototype by May 4!! presentation is on May 12!
 
+    Apr 26 
+        Added "s" command to capture.py, which stops recording and does not 
+        save any data. Reduced video resolution to 480x272 (half of original).
+        Added more data.
+
+        Note: I'm concerned that I might screw up the model since I cannot play 
+        the game perfectly.. Maybe we can address this by processing the data 
+        in some way?
