@@ -12,7 +12,7 @@ logs_path = "./key_log"
 capture_path = "./capture"
 new_path = "./key_log_preprop"
 
-def validation(log, from_old=True):
+def validation(log: str, from_old: bool=True):
     """
     Checks that keys left shift, a, x, ., ', and right shift are closed, 
     i.e. every press is followed by a release. Returns False if this 
@@ -20,11 +20,17 @@ def validation(log, from_old=True):
     """
     raise NotImplementedError()
 
-def map_keys(log, from_old=True):
+def map_keys(log: str, from_old: bool=True):
     """
     Given keys for gameplay, prepares key_log so that alphabetical and other
     keys are converted to integers 0, ..., 5, for left shift, a, x, ., ', 
     and right shift respectively. Any other key triggers are removed.
+
+    Inputs: 
+    log == file name of the key_log;
+    from_old == True if read from original data then save elsewhere, False if 
+        operates directly on preprocessed data;
+    
     """
     key_map = {"Key.shift":0,"a":1,"A":1,"x":2,"X":2,".":3,">":3,"'":4,'"':4,"Key.shift_r":5}
 
@@ -71,7 +77,7 @@ def retime_key_log(key_log, threshold):
     """
     return NotImplementedError()
 
-def key_log_to_array(log: str, from_old=True, show=True, save=False, reverse_time_axis=True):
+def key_log_to_array(log: str, from_old: bool=True, show: bool=True, save: bool=False, reverse_time_axis: bool=True):
     """
     Converts a key_log to a 2D np.array of shape (6, frame_count)
     Example:
@@ -85,6 +91,18 @@ def key_log_to_array(log: str, from_old=True, show=True, save=False, reverse_tim
 
     Note: option reverse_time_axis only effects the image displayed and/or saved
     the array returned is not affected 
+
+    Inputs:
+    log == file name of the key_log;
+    from_old == True if read from original data then save elsewhere, False if 
+        operates directly on preprocessed data;
+    show == True if display the visualization, False otherwise;
+    save == True if save the displayed image, doesn't save if show is False; 
+    reverse_time_axis == True if reverse the time axis of displayed and/or saved 
+        image;
+    
+    Returns:
+    a np.array of shape (total_frame_count, 6)
     """
     if from_old:
         from_path = os.path.join(logs_path, log)

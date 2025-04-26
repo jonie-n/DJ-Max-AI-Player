@@ -18,7 +18,7 @@ To stop and save recording, click on the preview window then press:
     q 
 To stop and not save recording, click on the preview window then press:
     s
-    
+
 Key logs are formatted as:
     [timestamp] [framestamp] [action] [key]
     11.210010766983032 336.0 press a 
@@ -50,6 +50,9 @@ frame_time_log = []
 frames = []
 
 def start_mss_screen_record():
+    """
+    Starts the screen recording thread, then returns the Thread object
+    """
     def mms_screen_record():
         global latest_frame, start_time, running
 
@@ -71,6 +74,9 @@ def start_mss_screen_record():
     return capture
         
 def start_keyboard_record():
+    """
+    Starts the keyboard recording thread, then returns the Thread object
+    """
     def on_press(key):
         if not running:
             return False
@@ -98,6 +104,9 @@ def start_keyboard_record():
     return listener
 
 def save_video():
+    """
+    Saves the recorded screenshots to a continuous video (semi-nearest-frame).
+    """
     global frame_time_log, fps, frames
     writer = imageio.get_writer(f"capture-{start_time}.mp4", fps=fps, codec='libx264', quality=8)
     frame_duration = 1/fps

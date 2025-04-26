@@ -39,4 +39,6 @@ Dev Notes:
         Started implementing preprocess.py. Implemented 1) key mapping that 
         turns every relevant key into an integer index 2) key_log array 
         conversion and visualization that encodes every key_log with an 
-        array of shape (total_frame_count, 6)
+        array of shape (total_frame_count, 6). Improved documentations.
+
+
