@@ -10,7 +10,7 @@ Structure:
 
 
 Dev Notes:
-    Apr 25 (Lixing)
+    Apr 24 (Lixing)
         finished capture.py. Started writing function definition for 
         preprocess.py. Need to record more data. 
 
@@ -26,7 +26,7 @@ Dev Notes:
 
         Note: we need a working prototype by May 4!! presentation is on May 12!
 
-    Apr 26 (Lixing)
+    Apr 25 (Lixing)
         Added "s" command to capture.py, which stops recording and does not 
         save any data. Reduced video resolution to 480x272 (half of original).
         Added more data.
@@ -34,3 +34,9 @@ Dev Notes:
         Note: I'm concerned that I might screw up the model since I cannot play 
         the game perfectly.. Maybe we can address this by processing the data 
         in some way?
+    
+    Apr 26 (Lixing)
+        Started implementing preprocess.py. Implemented 1) key mapping that 
+        turns every relevant key into an integer index 2) key_log array 
+        conversion and visualization that encodes every key_log with an 
+        array of shape (total_frame_count, 6)
