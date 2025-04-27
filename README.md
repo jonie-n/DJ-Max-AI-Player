@@ -41,4 +41,5 @@ Dev Notes:
         conversion and visualization that encodes every key_log with an 
         array of shape (total_frame_count, 6). Improved documentations.
 
-
+    Apr 27 (Lixing)
+        Added more data. Bug fixes for preprocess.py

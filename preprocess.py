@@ -53,7 +53,8 @@ def map_keys(log: str, from_old: bool=True):
     with open(from_path) as f:
         lines = f.readlines()
 
-    if ord(lines[0].split(' ')[3]) in range(48, 54):
+    key_str = lines[0].split(' ')[3]
+    if len(key_str) == 1 and ord(key_str) in range(48, 54):
         print("Key log already mapped. Nothing was changed.")
         return 
 
@@ -168,9 +169,10 @@ def main():
         os.makedirs(new_path)
 
     logs = os.listdir(logs_path)
+    logs = [ log for log in logs if log[0] != '.' ] #remove .DS_Store
     for log in logs:
         map_keys(log, from_old=True) # map keys to integers
-        key_log_to_array(log, from_old=False, show=True, save=True)
+        key_log_to_array(log, from_old=False, show=False, save=True)
     
 
 if __name__ == "__main__":
