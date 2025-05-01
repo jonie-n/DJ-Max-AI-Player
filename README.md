@@ -46,3 +46,6 @@ preprocess.py. Need to record more data.
 
     May 1 (Jonie)
         Added to preprocess.py
+    
+    May 1 (Lixing)
+        Adjustments and fixes for preprocess.py
