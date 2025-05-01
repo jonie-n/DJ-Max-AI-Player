@@ -150,7 +150,7 @@ def trim_video(video, key_log, start, duration):
 
     adjusted_lines = []
     for line in key_log_lines:
-        parts = line.split(' ', 3)
+        parts = line.split(' ')
         timestamp = float(parts[0])
         framestamp = float(parts[1])
 
@@ -190,7 +190,7 @@ def key_log_to_array(log: str, from_old: bool=True, show: bool=True, save: bool=
     from_old == True if read from original data then save elsewhere, False if 
         operates directly on preprocessed data;
     show == True if display the visualization, False otherwise;
-    save == True if save the displayed image, doesn't save if show is False; 
+    save == True if save the displayed image, doesn't save if False; 
     reverse_time_axis == True if reverse the time axis of displayed and/or saved 
         image;
     
