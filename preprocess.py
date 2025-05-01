@@ -178,7 +178,7 @@ def trim_video_batch(info_path: str, video_from_path: str, key_from_path: str, v
         duration = end - start
 
         trim_video(video_name, start, duration, video_from_path=video_from_path, key_from_path=key_from_path, video_to_path=video_to_path, key_to_path=key_to_path)
-
+    print(f"Processed {len(info)} videos and key logs")
     return
     
 def retime_key_log(key_log: str, from_path: str, to_path: str, threshold: int=3, ):
@@ -307,10 +307,15 @@ def key_log_to_npy(log: str, from_path: str, to_path: str):
 
     return 
 
+
 logs_path = "./key_log"
 capture_path = "./capture"
+# | |
+# V V
 preprop_logs_path = "./key_log_preprop"
 preprop_capture_path = "./capture_preprop"
+# | |
+# V V
 npy_capture_path = "./npy_capture"
 npy_logs_path = "./npy_key_log"
 
