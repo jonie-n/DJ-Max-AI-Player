@@ -144,7 +144,7 @@ def key_log_to_array(log: str, from_old: bool=True, show: bool=True, save: bool=
             vis[i] = last_row
             
     
-    if show:
+    if show or save:
         # expand the image horizontally for better visualization
         # original vis array not changed
         width = 360
@@ -158,9 +158,10 @@ def key_log_to_array(log: str, from_old: bool=True, show: bool=True, save: bool=
             if not os.path.isdir(save_dir):
                 os.makedirs(save_dir)
             plt.imsave(os.path.join(save_dir, log.replace('txt', 'png')), expanded_vis, cmap='gray')
-        plt.imshow(expanded_vis, cmap='gray')
-        plt.title(log)
-        plt.show()
+        if show:
+            plt.imshow(expanded_vis, cmap='gray')
+            plt.title(log)
+            plt.show()
     
     return vis
 
