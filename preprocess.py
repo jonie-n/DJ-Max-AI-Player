@@ -18,7 +18,49 @@ def validation(log: str, from_old: bool=True):
     i.e. every press is followed by a release. Returns False if this 
     validation fails, and True otherwise.
     """
-    raise NotImplementedError()
+    if from_old:
+        from_path = os.path.join(logs_path, log)
+    else:
+        from_path = os.path.join(new_path, log)
+    
+    with open(from_path) as f:
+        lines = f.readlines()
+        lines = [line.split(' ') for line in lines]
+    
+    key_map = None
+    if len(lines[0][3]) == 1 and ord(lines[0][3]) in range(48, 54):
+        key_states = {str(i): False for i in range(6)}
+    else:
+        key_map = {"Key.shift": "0", "a": "1", "A": "1", "x": "2", "X": "2", 
+                  ".": "3", ">": "3", "'": "4", '"': "4", "Key.shift_r": "5"}
+        key_states = {str(i): False for i in range(6)}
+    
+    for line in lines:
+        action = line[2]
+        key = line[3].strip()
+        
+        if key_map and key in key_map:
+            key = key_map[key]
+        elif key_map:
+            continue
+            
+        if action == "press":
+            if key_states[key]:
+                print(f"Validation failed for {log}: Key {key} pressed while already pressed")
+                return False
+            key_states[key] = True
+        elif action == "release":
+            if not key_states[key]:
+                print(f"Validation failed for {log}: Key {key} released without being pressed")
+                return False
+            key_states[key] = False
+    
+    for key, state in key_states.items():
+        if state:
+            print(f"Validation failed for {log}: Key {key} was never released")
+            return False
+    
+    return True
 
 def map_keys(log: str, from_old: bool=True):
     """
@@ -69,7 +111,57 @@ def trim_video(video, key_log, start, duration):
     """
     Trims video and adjust time and frame stamps in key_log accordingly
     """
-    return NotImplementedError()
+    video_path = os.path.join(capture_path, video)
+    key_log_path = os.path.join(new_path, key_log)
+
+    os.makedirs("./trimmed_capture", exist_ok=True)
+    os.makedirs("./trimmed_key_log", exist_ok=True)
+
+    trimmed_video_path = os.path.join("./trimmed_capture", f"trimmed_{video}")
+    trimmed_key_log_path = os.path.join("./trimmed_key_log", f"trimmed_{key_log}")
+
+    cap = cv2.VideoCapture(video_path)
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    end = min(start + duration, total_frames)
+
+    if start < 0 or start >= total_frames:
+        raise ValueError(f"Invalid start: {start}.")
+ 
+    if duration <= 0 or start + duration > total_frames:
+        print(f"Warning: Adjusted duration to {end - start} frames")
+    
+    trimmed_frames = []
+    for i in range(total_frames):
+        _, frame = cap.read()
+        
+        if start <= i < end:
+            trimmed_frames.append(frame) 
+    cap.release()
+
+    out = cv2.VideoWriter(trimmed_video_path, cv2.VideoWriter_fourcc(*'mp4v'), fps, (trimmed_frames[0].shape[1], trimmed_frames[0].shape[0]))
+    
+    for frame in trimmed_frames:
+        out.write(frame)
+    out.release()
+
+    with open(key_log_path, 'r') as f:
+        key_log_lines = f.readlines()
+
+    adjusted_lines = []
+    for line in key_log_lines:
+        parts = line.split(' ', 3)
+        timestamp = float(parts[0])
+        framestamp = float(parts[1])
+
+        if 0 <= framestamp - start < duration:
+            new_line = f"{timestamp - (start * (1/fps))} {framestamp - start} {parts[2]} {parts[3]}"
+            adjusted_lines.append(new_line)
+
+    with open(trimmed_key_log_path, 'w') as f:
+        f.writelines(adjusted_lines)
+    
+    return (trimmed_video_path, trimmed_key_log_path)
 
 def retime_key_log(key_log, threshold):
     """

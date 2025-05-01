@@ -1,45 +1,48 @@
 # cv_final
+
 Computer Vision CSCI 1430 Final Project
 
 Structure:
-    capture.py -> records screen and raw keyboard inputs
-    preprocess.py -> preprocess screen recordings and keyboard logs
-    database.py -> turns preprocessed data into database for training 
-    model.py -> neural network, training and testing
-    play.py -> runs the neural network, interacts with the game
-
+capture.py -> records screen and raw keyboard inputs
+preprocess.py -> preprocess screen recordings and keyboard logs
+database.py -> turns preprocessed data into database for training
+model.py -> neural network, training and testing
+play.py -> runs the neural network, interacts with the game
 
 Dev Notes:
-    Apr 24 (Lixing)
-        finished capture.py. Started writing function definition for 
-        preprocess.py. Need to record more data. 
+Apr 24 (Lixing)
+finished capture.py. Started writing function definition for
+preprocess.py. Need to record more data.
 
-        Note: current video resolution is 960x544, can consider reducing it by 
-        half to speed up neural network. We can also consider cropping the 
-        video since we only need the center track...but in some cases the 
+        Note: current video resolution is 960x544, can consider reducing it by
+        half to speed up neural network. We can also consider cropping the
+        video since we only need the center track...but in some cases the
         track is not in the middle, like in the calibration page
 
-        Note: since this is gonna be real-time inference of neural networks, 
-        we really really need LOW LATENCY. An RNN is not very computational 
-        heavy compared to a CNN. We can consider using something like ResNet-50 
+        Note: since this is gonna be real-time inference of neural networks,
+        we really really need LOW LATENCY. An RNN is not very computational
+        heavy compared to a CNN. We can consider using something like ResNet-50
         or ones with less depth to speed things up.
 
         Note: we need a working prototype by May 4!! presentation is on May 12!
 
     Apr 25 (Lixing)
-        Added "s" command to capture.py, which stops recording and does not 
+        Added "s" command to capture.py, which stops recording and does not
         save any data. Reduced video resolution to 480x272 (half of original).
         Added more data.
 
-        Note: I'm concerned that I might screw up the model since I cannot play 
-        the game perfectly.. Maybe we can address this by processing the data 
+        Note: I'm concerned that I might screw up the model since I cannot play
+        the game perfectly.. Maybe we can address this by processing the data
         in some way?
-    
+
     Apr 26 (Lixing)
-        Started implementing preprocess.py. Implemented 1) key mapping that 
-        turns every relevant key into an integer index 2) key_log array 
-        conversion and visualization that encodes every key_log with an 
+        Started implementing preprocess.py. Implemented 1) key mapping that
+        turns every relevant key into an integer index 2) key_log array
+        conversion and visualization that encodes every key_log with an
         array of shape (total_frame_count, 6). Improved documentations.
 
     Apr 27 (Lixing)
         Added more data. Bug fixes for preprocess.py
+
+    May 1 (Jonie)
+        Added to preprocess.py
