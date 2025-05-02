@@ -10,7 +10,7 @@ from pynput import keyboard
 Records screen and keyboard triggers during gameplay.
 Assuming video framerate is 30FPS **DO NOT CHANGE FPS** 
 The top left corner of the computer screen is recorded, with 
-resolution 480x272 and 30FPS. Meanwhile, key triggers are also recorded.
+resolution 128x224 and 30FPS. Meanwhile, key triggers are also recorded.
 
 To start recording, use:
     python3 capture.py 
@@ -59,7 +59,7 @@ def start_mss_screen_record():
         sct = mss()
         while running:
             # tic = time()
-            frame = sct.grab({'top':65, 'left':0, 'width':960, 'height':544})
+            frame = sct.grab({'top':65, 'left':352, 'width':256, 'height':448})
             # latest_frame = np.array(frame)[::4,::4,:3]
             
             # a faster conversion:

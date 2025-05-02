@@ -67,7 +67,7 @@ def map_keys(log: str, from_path: str, to_path: str):
         operates directly on preprocessed data;
     
     """
-    print(f"map_keys: Reading key logs from {from_path} and writing to {to_path}.")
+    print(f"map_keys: {log} {from_path} ==> {to_path}.")
     
     os.makedirs(to_path, exist_ok=True)
 
@@ -100,20 +100,30 @@ def map_keys(log: str, from_path: str, to_path: str):
         f.writelines(new_lines)
     return 
 
-def trim_video(video: str, start: int, duration: int, video_from_path: str, key_from_path: str, video_to_path: str, key_to_path: str):
+def trim_video(video: str, start: int, duration: int, video_from_path: str, video_to_path: str, key_from_path: str=None, key_to_path: str=None):
     """
-    Trims video and adjusts time and frame stamps in key_log accordingly
+    Trims video and adjusts time and frame stamps in key_log accordingly.
+    Automatically crops video to the center if video size is not 128x224.
+    
+    Note: If key_from_path is not given, does not adjust key_log.
     """
     video_path = os.path.join(video_from_path, video)
     key_log = video.replace(".mp4", ".txt").replace("capture", "key_log")
-    key_log_path = os.path.join(key_from_path, key_log)
+    if key_from_path is not None:
+        key_log_path = os.path.join(key_from_path, key_log)
+    else:
+        key_log_path = None
 
-    print(f"trim_video: Reading video from {video_from_path}, key log from {key_from_path}, and writing video to {video_to_path}, key log to {key_to_path}.")
+    print(f"trim_video: {video} {video_from_path} ==> {video_to_path}.")
     os.makedirs(video_to_path, exist_ok=True)
-    os.makedirs(key_to_path, exist_ok=True)
+    if key_to_path is not None:
+        os.makedirs(key_to_path, exist_ok=True)
 
     trimmed_video_path = os.path.join(video_to_path, f"trimmed_{video}")
-    trimmed_key_log_path = os.path.join(key_to_path, f"trimmed_{key_log}")
+    if key_to_path is not None:
+        trimmed_key_log_path = os.path.join(key_to_path, f"trimmed_{key_log}")
+    else:
+        trimmed_key_log_path = None
 
     cap = cv2.VideoCapture(video_path)
     fps = cap.get(cv2.CAP_PROP_FPS)
@@ -131,6 +141,12 @@ def trim_video(video: str, start: int, duration: int, video_from_path: str, key_
         _, frame = cap.read()
         
         if start <= i < end:
+            if frame.shape[0] != 224:
+                # auto-crop to 128x224
+                # {'top':65, 'left':352, 'width':256, 'height':448}, down by 2x
+                frame = frame[:224, 176:304, :]
+            
+            assert frame.shape[0] == 224 and frame.shape[1] == 128
             trimmed_frames.append(frame) 
     cap.release()
 
@@ -140,46 +156,24 @@ def trim_video(video: str, start: int, duration: int, video_from_path: str, key_
         out.write(frame)
     out.release()
 
-    with open(key_log_path, 'r') as f:
-        key_log_lines = f.readlines()
+    if key_log_path is not None:
+        with open(key_log_path, 'r') as f:
+            key_log_lines = f.readlines()
 
-    adjusted_lines = []
-    for line in key_log_lines:
-        parts = line.split(' ')
-        timestamp = float(parts[0])
-        framestamp = float(parts[1])
+        adjusted_lines = []
+        for line in key_log_lines:
+            parts = line.split(' ')
+            timestamp = float(parts[0])
+            framestamp = float(parts[1])
 
-        if 0 <= framestamp - start < duration:
-            new_line = f"{timestamp - (start * (1/fps))} {framestamp - start} {parts[2]} {parts[3]}"
-            adjusted_lines.append(new_line)
+            if 0 <= framestamp - start < duration:
+                new_line = f"{timestamp - (start * (1/fps))} {framestamp - start} {parts[2]} {parts[3]}"
+                adjusted_lines.append(new_line)
 
-    with open(trimmed_key_log_path, 'w') as f:
-        f.writelines(adjusted_lines)
+        with open(trimmed_key_log_path, 'w') as f:
+            f.writelines(adjusted_lines)
     
     return (trimmed_video_path, trimmed_key_log_path)
-
-def trim_video_batch(info_path: str, video_from_path: str, key_from_path: str, video_to_path: str, key_to_path: str):
-    """
-    Trims all videos and key logs in the given directories.
-    """
-    print(f"trim_video_batch: Reading video from {video_from_path}, key logs from {key_from_path}, and writing videos to {video_to_path}, key logs to {key_to_path}.")
-    os.makedirs(video_to_path, exist_ok=True)
-    os.makedirs(key_to_path, exist_ok=True)
-
-    with open(info_path) as f:
-        info = f.readlines()
-    
-    info = [line.split(' ') for line in info]
-
-    for line in info:
-        video_name = line[0]
-        start = line[1]
-        end = line[2]
-        duration = end - start
-
-        trim_video(video_name, start, duration, video_from_path=video_from_path, key_from_path=key_from_path, video_to_path=video_to_path, key_to_path=key_to_path)
-    print(f"Processed {len(info)} videos and key logs")
-    return
     
 def retime_key_log(key_log: str, from_path: str, to_path: str, threshold: int=3, ):
     """
@@ -188,7 +182,7 @@ def retime_key_log(key_log: str, from_path: str, to_path: str, threshold: int=3,
     """
     return NotImplementedError()
 
-def key_log_to_array(log: str, from_path: str, show: bool=True, save: bool=False, reverse_time_axis: bool=True):
+def key_log_to_array(log: str, from_path: str, trim_info: tuple[int, int]=None, show: bool=True, save: bool=False, reverse_time_axis: bool=True):
     """
     Converts a key_log to a 2D np.array of shape (6, frame_count)
     Example:
@@ -200,21 +194,17 @@ def key_log_to_array(log: str, from_path: str, show: bool=True, save: bool=False
      [1, 0, 0, 0, 0, 0]]
     where 0 means key not pressed, and 1 means key pressed
 
-    Note: option reverse_time_axis only effects the image displayed and/or saved
-    the array returned is not affected 
-
-    Inputs:
-    log == file name of the key_log;
-    from_path == path to the folder containing key_logs;
+    Note: reverse_time_axis only effects the image displayed and/or saved
+    the array returned is not affected; 
     show == True if display the visualization, False otherwise;
     save == True if save the displayed image, doesn't save if False; 
-    reverse_time_axis == True if reverse the time axis of displayed and/or saved 
-        image;
-    
+
+    Note: if trim_info is provided, trims the key log. The tuple would be 
+    interpreted as (start frame inclusive, end frame exclusive)
+
     Returns:
     a np.array of shape (total_frame_count, 6)
     """
-    print(f"key_log_to_array: Reading key logs from {from_path}.")
     from_path = os.path.join(from_path, log)
 
     # gets the number of frames
@@ -249,8 +239,10 @@ def key_log_to_array(log: str, from_path: str, show: bool=True, save: bool=False
                 else:
                     frame_stamp = int(float(lines[j][1]))
             vis[i] = last_row
-            
-    
+        
+    if trim_info is not None:
+        vis = vis[trim_info[0]:trim_info[1], :]
+
     if show or save:
         # expand the image horizontally for better visualization
         # original vis array not changed
@@ -272,41 +264,21 @@ def key_log_to_array(log: str, from_path: str, show: bool=True, save: bool=False
     
     return vis
 
-def video_to_npy(video: str, from_path: str, to_path: str):
-    """
-    Converts a video frame-by-frame to a npy file for easy reading.
-    """
-    print(f"video_to_npy: Reading video from {from_path} and writing to {to_path}.")
-    os.makedirs(to_path, exist_ok=True)
-
-    from_path = os.path.join(from_path, video)
-    cap = cv2.VideoCapture(from_path)
-    frames = []
-
-    while cap.isOpened():
-        ret, frame = cap.read()
-        if not ret:
-            break
-        frames.append(frame)
-    
-    frames = np.array(frames)  # shape: (num_frames, height, width, 3)
-    np.save(os.path.join(to_path, video.replace(".mp4", ".npy")), frames)
-
-    return 
-
-def key_log_to_npy(log: str, from_path: str, to_path: str):
+def key_log_to_npy(log: str, from_path: str, to_path: str, trim_info: tuple[int, int]=None, visualization: bool=False):
     """
     Converts a key log to a npy file for easy reading.
+
+    Note: if trim_info is provided, performs trim when saving to npy. The tuple 
+    is interpreted as (start frame inclusive, end frame exclusive), 
     """
-    print(f"key_log_to_npy: Reading video from {from_path} and writing to {to_path}.")
+    print(f"key_log_to_npy: {log} {from_path} ==> {to_path}.")
     os.makedirs(to_path, exist_ok=True)
 
-    arr = key_log_to_array(log, from_path=from_path, show=False, save=False)
+    arr = key_log_to_array(log, trim_info=trim_info, from_path=from_path, show=False, save=visualization)
 
     np.save(os.path.join(to_path, log.replace(".txt", ".npy")), arr)
 
     return 
-
 
 logs_path = "./key_log"
 capture_path = "./capture"
@@ -314,10 +286,6 @@ capture_path = "./capture"
 # V V
 preprop_logs_path = "./key_log_preprop"
 preprop_capture_path = "./capture_preprop"
-# | |
-# V V
-npy_capture_path = "./npy_capture"
-npy_logs_path = "./npy_key_log"
 
 def main():
     logs = os.listdir(logs_path)
@@ -326,23 +294,37 @@ def main():
     """
     TODO:
     1. Validate key logs
-    2. Trim videos and key logs
+    2. Trim (and crop) videos
     3. Map the keys for each key log
-    4. Save each video and key log to npy files
+    4. Trim and save each key log to npy files
     5. (Optional) Create visualizations of key logs
     """
 
+    # 1. Validate
     for log in logs:
         if not validation(log, from_path=logs_path): # validates key logs
             return 0
     
-    trim_video_batch("./capture/trim_info.txt", capture_path, logs_path, preprop_logs_path, preprop_capture_path)
-    for log in logs:
-        map_keys(log, from_path=preprop_logs_path, to_path=preprop_logs_path) # map keys to integers
-        key_log_to_array(log, from_path=preprop_logs_path, show=False, save=True) # visualization
-        video_to_npy(log.replace("key_log", "capture").replace(".txt", ".mp4"), from_path=preprop_capture_path, to_path=npy_capture_path)
-        key_log_to_npy(log, from_path=preprop_logs_path, to_path=npy_logs_path)
+    with open("./capture/trim_info.txt") as f:
+        trim_info = f.readlines()
+    trim_info = [line.split(' ') for line in trim_info]
+    trim_info_dict = dict()
+    for info in trim_info:
+        name = info[0].removeprefix("capture-").removesuffix(".mp4")
+        trim_info_dict[name] = (int(info[1]), int(info[2])) # start, end
     
+    # 2. Trim (and crop) videos
+    # 3. Map keys
+    # 4. Trim and save keys
+    for log in logs:
+        name = log.removeprefix("key_log-").removesuffix(".txt")
+        trim_info_tup = trim_info_dict[name]
+        map_keys(log, from_path=logs_path, to_path=preprop_logs_path) # map keys to integers
+        trim_video(f"capture-{name}.mp4", trim_info_tup[0], trim_info_tup[1]-trim_info_tup[0], video_from_path=capture_path, video_to_path=preprop_capture_path)
+        key_log_to_npy(log, from_path=preprop_logs_path, to_path=preprop_logs_path, trim_info=trim_info_tup, visualization=True)
+        print() 
+    
+    print(f"Processed {len(logs)} video-key_log pairs.")
 
 if __name__ == "__main__":
     main()

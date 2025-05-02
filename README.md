@@ -48,4 +48,8 @@ preprocess.py. Need to record more data.
         Added to preprocess.py
     
     May 1 (Lixing)
-        Adjustments and fixes for preprocess.py
+        Adjustments and fixes for preprocess.py. In capture.py, further reduced 
+        video size to 128x224, excluding everything other than the tracks in the 
+        middle in gameplay. To mediate videos already collected, preprocess.py 
+        trim_video() automatically crops video frames before saving to npy. 
+        Added more data. Cleaned a lot lot data.
