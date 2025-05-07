@@ -65,10 +65,10 @@ preprocess.py. Need to record more data.
 
         when batch_size is not specified.
 
-        When batch_size is not specified, it defaults to not use batching. 
-        When batch_size is specified, videos and key_logs in the same batch 
-        are padded to the largest video duration. Padding value is 0. 
+        When batch_size is not specified, it defaults to not using batching. 
+        Otherwise, videos and key_logs in the same batch are padded to the 
+        largest duration. Padding value is 0. 
         Each data point in the Dataset.data is a tuple (video_arr, key_log), 
         video_arr.shape == (None, 224, 128, 3), and key_log.shape == (None, 6).
         video_arr is stored as float32, values between 0 and 1, and key_log 
-        is stored as int32, values are either 0 or 1.
+        is stored as int32, values are either 0 or 1. 
