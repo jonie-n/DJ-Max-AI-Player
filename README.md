@@ -58,8 +58,12 @@ preprocess.py. Need to record more data.
         Added more data. Finished database.py, which defines a Dataset 
         class and uses tf.data.Dataset. When calling model.fit(), we can do:
 
-        dataset = Dataset(capture_path, key_log_path, batch_size=8)
-        model.fit(dataset.data, epoch=60)
+            dataset = Dataset(capture_path, key_log_path, batch_size=8)
+            model.fit(dataset.batched_data, epoch=60)
+        or
+            model.fit(dataset.data, epoch=60)
+
+        when batch_size is not specified.
 
         When batch_size is not specified, it defaults to not use batching. 
         When batch_size is specified, videos and key_logs in the same batch 
