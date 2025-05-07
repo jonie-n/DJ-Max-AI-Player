@@ -53,3 +53,18 @@ preprocess.py. Need to record more data.
         middle in gameplay. To mediate videos already collected, preprocess.py 
         trim_video() automatically crops video frames before saving the video. 
         Added more data. Cleaned a lot lot data.
+
+    May 6 (Lixing)
+        Added more data. Finished database.py, which defines a Dataset 
+        class and uses tf.data.Dataset. When calling model.fit(), we can do:
+
+        dataset = Dataset(capture_path, key_log_path, batch_size=8)
+        model.fit(dataset.data, epoch=60)
+
+        When batch_size is not specified, it defaults to not use batching. 
+        When batch_size is specified, videos and key_logs in the same batch 
+        are padded to the largest video duration. Padding value is 0. 
+        Each data point in the Dataset.data is a tuple (video_arr, key_log), 
+        video_arr.shape == (None, 224, 128, 3), and key_log.shape == (None, 6).
+        video_arr is stored as float32, values between 0 and 1, and key_log 
+        is stored as int32, values are either 0 or 1.
