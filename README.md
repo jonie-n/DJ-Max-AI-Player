@@ -5,7 +5,7 @@ Computer Vision CSCI 1430 Final Project
 Structure:
 capture.py -> records screen and raw keyboard inputs
 preprocess.py -> preprocess screen recordings and keyboard logs
-database.py -> turns preprocessed data into database for training
+dataset.py -> turns preprocessed data into dataset for training
 model.py -> neural network, training and testing
 play.py -> runs the neural network, interacts with the game
 
@@ -55,7 +55,7 @@ preprocess.py. Need to record more data.
         Added more data. Cleaned a lot lot data.
 
     May 6 (Lixing)
-        Added more data. Finished database.py, which defines a Dataset 
+        Added more data. Finished dataset.py, which defines a Dataset 
         class and uses tf.data.Dataset. When calling model.fit(), we can do:
 
             dataset = Dataset(capture_path, key_log_path, batch_size=8)
@@ -72,3 +72,5 @@ preprocess.py. Need to record more data.
         video_arr.shape == (None, 224, 128, 3), and key_log.shape == (None, 6).
         video_arr is stored as float32, values between 0 and 1, and key_log 
         is stored as int32, values are either 0 or 1. 
+
+        Note: remeber to use Masking() layer in RNN model!
