@@ -21,7 +21,7 @@ class Dataset():
             self.batched_data = self.data.shuffle(8).padded_batch(
                 batch_size=self.batch_size, 
                 padded_shapes=([None, 224, 128, 3], [None, 6]),
-                padding_values=(0, 0)
+                padding_values=(tf.constant(0, dtype=tf.float32), tf.constant(0, dtype=tf.int32))
             ).prefetch(tf.data.AUTOTUNE)
         else:
             self.data = self.data.prefetch(tf.data.AUTOTUNE)

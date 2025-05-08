@@ -9,3 +9,12 @@ for key_log in logs:
         count += sum([line.count("release") for line in lines])
 
 print("Recorded " + str(count) + " key triggers")
+
+import dataset
+
+d = dataset.Dataset("./capture_preprop", "./key_log_preprop", batch_size=8)
+for video_batch, key_log_batch in d.batched_data.take(1):
+    print("Video batch shape:", video_batch.shape)
+    print("Key log batch shape:", key_log_batch.shape)
+    print("Video dtype:", video_batch.dtype)
+    print("Key log dtype:", key_log_batch.dtype)
