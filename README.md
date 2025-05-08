@@ -10,9 +10,9 @@ model.py -> neural network, training and testing
 play.py -> runs the neural network, interacts with the game
 
 Dev Notes:
-Apr 24 (Lixing)
-finished capture.py. Started writing function definition for
-preprocess.py. Need to record more data.
+    Apr 24 (Lixing)
+    finished capture.py. Started writing function definition for
+    preprocess.py. Need to record more data.
 
         Note: current video resolution is 960x544, can consider reducing it by
         half to speed up neural network. We can also consider cropping the
@@ -23,8 +23,6 @@ preprocess.py. Need to record more data.
         we really really need LOW LATENCY. An RNN is not very computational
         heavy compared to a CNN. We can consider using something like ResNet-50
         or ones with less depth to speed things up.
-
-        Note: we need a working prototype by May 4!! presentation is on May 12!
 
     Apr 25 (Lixing)
         Added "s" command to capture.py, which stops recording and does not
