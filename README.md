@@ -98,6 +98,8 @@ Dev Notes:
     May 9 (Jonie)
         Looked over model.py, generated result graphs, updated main method in test_model to make sure we are able to create .npy files from video files.
 
+        Updated play.py to use Torch instead of Tensorflow    
+        
     May 9 (Lixing)
         Since we switched to torch, I rewrote dataset.py, expanding
         VideoDataset() for torch API and so the model can train from the whole 

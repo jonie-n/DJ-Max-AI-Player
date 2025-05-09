@@ -3,7 +3,10 @@ import cv2
 import time
 from mss import mss
 from pynput.keyboard import Controller, Key
-import tensorflow as tf
+import torch
+import torch.nn as nn
+from model import DJMaxModel
+
 
 INPUT_SHAPE = (224, 128, 3)
 
@@ -26,24 +29,34 @@ class Player:
         self.key_pressed_state = {i: False for i in range(6)}
         self.sct = mss()
         self.model = self.get_loaded_model("checkpoints/checkpoint_epoch_10.pth")
+
+        if torch.cuda.is_available():
+            self.device = torch.device("cuda")
+        else:
+            self.device = torch.device("cpu")
   
   def get_loaded_model(self, path):
         """
-        Loads the trained TensorFlow model from the given path.
+        Loads the trained model from the given path.
         """
         try:
             print("Loading model...")
-            return tf.keras.models.load_model(path)
+            model = DJMaxModel().to(self.device)
+            model.load_state_dict(torch.load(path, map_location=self.device))
+            model.eval()
+            return model
         except Exception as e:
             print("Failed to load model:", e)
             return None
   
-  def preprocess_frame(self, frame):
+  def preprocess_frame(self, resized_frame):
         """
         Processes the frame to feed into the model.
         """
-        frame = cv2.resize(frame, (128, 224))
-        return np.expand_dims(frame.astype(np.float32) / 255.0, axis=0)
+        resized_frame = cv2.resize(resized_frame, (128, 224)).astype(np.float32)/255.0
+        frame = torch.from_numpy(resized_frame).permute(2, 0, 1).unsqueeze(0)
+        return torch.nn.functional.interpolate(frame, size=(112, 64), mode='bilinear').to(self.device)
+
   
   def update_keys(self, predictions):
         """
@@ -77,16 +90,23 @@ class Player:
 
         print("Starting program...")
         try:
-            while True:
-                start_time = time.time()
-                screen = self.sct.grab({'top': 65, 'left': 352, 'width': 256, 'height': 448})
-                frame = np.frombuffer(screen.rgb, dtype=np.uint8).reshape((screen.height, screen.width, 3))[::2, ::2, :]
-                processed_frame = self.preprocess_frame(frame)
-                prediction = self.model.predict(processed_frame, verbose=0)[0]
-                
-                self.update_keys(prediction)
+            with torch.no_grad():
+                while True:
+                    start_time = time.time()
+                    screen = self.sct.grab({'top': 65, 'left': 352, 'width': 256, 'height': 448})
+                    frame = np.frombuffer(screen.rgb, dtype=np.uint8).reshape((screen.height, screen.width, 3))[::2, ::2, :]
+                    processed_frame = self.preprocess_frame(frame)
 
-                time.sleep(max(1/30 - (time.time() - start_time), 0))
+                    lengths = torch.tensor([1]).to(self.device)
+                    output = self.model(processed_frame.unsqueeze(0), lengths)
+                    prediction_np = torch.sigmoid(output).cpu().numpy()[0][0]
+                    
+                    # prediction = self.model(processed_frame)[0]
+                    # prediction_np = prediction.cpu().numpy()
+                    
+                    self.update_keys(prediction_np)
+
+                    time.sleep(max(1/30 - (time.time() - start_time), 0))
 
         except KeyboardInterrupt:
             print("Interrupted.")
