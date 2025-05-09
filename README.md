@@ -98,4 +98,4 @@ preprocess.py. Need to record more data.
     May 9 (Jonie)
         Looked over model.py, generated result graphs, updated main method in test_model to make sure we are able to create .npy files from video files.
 
-
+        Updated play.py to use Torch instead of Tensorflow
