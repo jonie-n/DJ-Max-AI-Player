@@ -122,17 +122,16 @@ def main():
     model = DJMaxModel().to(device)
     model.load_state_dict(torch.load("cv_final/checkpoints/checkpoint_epoch_10.pth", map_location=device))
     
-    test_video_and_labels(
-        #video that it was trained on 
-        # "cv_final/video_preproc/trimmed_capture-1745601849.9010592.npy",
-        # "cv_final/key_log_preprop/key_log-1745601849.9010592.npy",
+    # Create .npy from video (uncomment to use)
+    # mp4_path = "cv_final/capture_preprop/trimmed_capture-1745601849.9010592.mp4"
+    # npy_output_path = "cv_final/video_preproc/trimmed_capture-1745601849.9010592.npy"
+    
+    # os.makedirs(os.path.dirname(npy_output_path), exist_ok=True)
+    # video_to_npy(mp4_path, npy_output_path)
 
-        #video that the model was not trained on
-        "cv_final/video_preproc/trimmed_capture-1745602330.370461.npy", 
-        "cv_final/key_log_preprop/key_log-1745602330.370461.npy",
-        model,
-        device
-    )
+    # Run test/evaluation
+    label_path = "cv_final/key_log_preprop/key_log-1745601849.9010592.npy"
+    test_video_and_labels("cv_final/video_preproc/trimmed_capture-1745601849.9010592.npy", label_path, model, device)
 
 if __name__ == "__main__":
     main()
