@@ -10,9 +10,9 @@ model.py -> neural network, training and testing
 play.py -> runs the neural network, interacts with the game
 
 Dev Notes:
-Apr 24 (Lixing)
-finished capture.py. Started writing function definition for
-preprocess.py. Need to record more data.
+    Apr 24 (Lixing)
+        finished capture.py. Started writing function definition for
+        preprocess.py. Need to record more data.
 
         Note: current video resolution is 960x544, can consider reducing it by
         half to speed up neural network. We can also consider cropping the
@@ -98,4 +98,8 @@ preprocess.py. Need to record more data.
     May 9 (Jonie)
         Looked over model.py, generated result graphs, updated main method in test_model to make sure we are able to create .npy files from video files.
 
-
+    May 9 (Lixing)
+        Since we switched to torch, I rewrote dataset.py, expanding
+        VideoDataset() for torch API and so the model can train from the whole 
+        dataset instead of just 1 video.
+        Adjusted train.py so we can use Apple MPS for training.
