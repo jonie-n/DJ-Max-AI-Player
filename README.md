@@ -10,9 +10,9 @@ model.py -> neural network, training and testing
 play.py -> runs the neural network, interacts with the game
 
 Dev Notes:
-    Apr 24 (Lixing)
-    finished capture.py. Started writing function definition for
-    preprocess.py. Need to record more data.
+Apr 24 (Lixing)
+finished capture.py. Started writing function definition for
+preprocess.py. Need to record more data.
 
         Note: current video resolution is 960x544, can consider reducing it by
         half to speed up neural network. We can also consider cropping the
@@ -43,17 +43,17 @@ Dev Notes:
         Added more data. Bug fixes for preprocess.py
 
     May 1 (Jonie)
-        Added to preprocess.py
-    
+        Finished preprocess.py (added validation and trim_video)
+
     May 1 (Lixing)
-        Adjustments and fixes for preprocess.py. In capture.py, further reduced 
-        video size to 128x224, excluding everything other than the tracks in the 
-        middle in gameplay. To mediate videos already collected, preprocess.py 
-        trim_video() automatically crops video frames before saving the video. 
+        Adjustments and fixes for preprocess.py. In capture.py, further reduced
+        video size to 128x224, excluding everything other than the tracks in the
+        middle in gameplay. To mediate videos already collected, preprocess.py
+        trim_video() automatically crops video frames before saving the video.
         Added more data. Cleaned a lot lot data.
 
     May 6 (Lixing)
-        Added more data. Finished dataset.py, which defines a Dataset 
+        Added more data. Finished dataset.py, which defines a Dataset
         class and uses tf.data.Dataset. When calling model.fit(), we can do:
 
             dataset = Dataset(capture_path, key_log_path, batch_size=8)
@@ -63,12 +63,16 @@ Dev Notes:
 
         when batch_size is not specified.
 
-        When batch_size is not specified, it defaults to not using batching. 
-        Otherwise, videos and key_logs in the same batch are padded to the 
-        largest duration. Padding value is 0. 
-        Each data point in the Dataset.data is a tuple (video_arr, key_log), 
+        When batch_size is not specified, it defaults to not using batching.
+        Otherwise, videos and key_logs in the same batch are padded to the
+        largest duration. Padding value is 0.
+        Each data point in the Dataset.data is a tuple (video_arr, key_log),
         video_arr.shape == (None, 224, 128, 3), and key_log.shape == (None, 6).
-        video_arr is stored as float32, values between 0 and 1, and key_log 
-        is stored as int32, values are either 0 or 1. 
+        video_arr is stored as float32, values between 0 and 1, and key_log
+        is stored as int32, values are either 0 or 1.
 
         Note: remeber to use Masking() layer in RNN model!
+
+    May 9 (Jonie)
+        Started and finished play.py.
+        play.py loads the trained model and runs real-time inference on screen captures to simulate key presses. Implemented Player class with methods: preprocess_frame(), update_keys(), release_keys(), and play().
