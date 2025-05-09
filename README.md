@@ -76,3 +76,22 @@ preprocess.py. Need to record more data.
     May 9 (Jonie)
         Started and finished play.py.
         play.py loads the trained model and runs real-time inference on screen captures to simulate key presses. Implemented Player class with methods: preprocess_frame(), update_keys(), release_keys(), and play().
+        
+     May 9 (Tiffany)
+        finished writing, training, and testing the model
+
+        Split the original model.py into three separate files for better readability and modularity
+        model.py: Contains the definition of the DJMaxModel
+            includes the neural network architecture, including CNN feature extractor (ResNet18), RNN sequence model (GRU by default), and fully connected output layers.
+        train.py:  
+            Implements the training loop for the model, including loss calculation,  backpropagation, and optimization. 
+            Saves the model checkpoint at each epoch for later use
+
+            Also has some data processing (which may be redundant with preprocessing code)
+            VideoDataset class handles the video and label data processing:
+            - Loads preprocessed videos and key logs.
+            - Resizes video frames to a smaller resolution (112x64) for faster processing.
+            - Converts the video and label arrays to tensors for training.
+        test.py: 
+            Contains functions and scripts for evaluating the trained model on a test dataset.
+        
