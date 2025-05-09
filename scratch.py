@@ -18,3 +18,6 @@ for video_batch, key_log_batch in d.batched_data.take(1):
     print("Key log batch shape:", key_log_batch.shape)
     print("Video dtype:", video_batch.dtype)
     print("Key log dtype:", key_log_batch.dtype)
+
+
+arr = [float('inf') for _ in range(1342177280)] # 10GB

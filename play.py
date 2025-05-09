@@ -25,7 +25,7 @@ class Player:
         self.keyboard = Controller()
         self.key_pressed_state = {i: False for i in range(6)}
         self.sct = mss()
-        self.model = self.get_loaded_model("MODEL_PATH")
+        self.model = self.get_loaded_model("checkpoints/checkpoint_epoch_10.pth")
   
   def get_loaded_model(self, path):
         """

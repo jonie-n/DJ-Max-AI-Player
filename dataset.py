@@ -6,9 +6,10 @@ import os
 
 class Dataset():
 
-    def __init__(self, capture_path: str, key_log_path: str, batch_size: int=None):
+    def __init__(self, capture_path: str, key_log_path: str, window: int=100, batch_size: int=None):
         self.capture_path = capture_path
         self.key_log_path = key_log_path
+        self.window = window
         self.data = tf.data.Dataset.from_generator(
             self.data_gen, 
             output_signature=(
@@ -18,17 +19,20 @@ class Dataset():
         )
         if batch_size is not None:
             self.batch_size = batch_size
-            self.batched_data = self.data.shuffle(8).padded_batch(
+            self.batched_data = self.data.padded_batch(
                 batch_size=self.batch_size, 
                 padded_shapes=([None, 224, 128, 3], [None, 6]),
                 padding_values=(tf.constant(0, dtype=tf.float32), tf.constant(0, dtype=tf.int32))
-            ).prefetch(tf.data.AUTOTUNE)
+            ).prefetch(1)
         else:
-            self.data = self.data.prefetch(tf.data.AUTOTUNE)
+            self.data = self.data.prefetch(1)
+
     def data_gen(self):
         videos = os.listdir(self.capture_path)
         videos = [ video for video in videos if video[0] != "."] 
+        videos = videos[:1]
         for video in videos:
+            print(f"Fetching 1 video {video}")
             cap = cv2.VideoCapture(os.path.join(self.capture_path, video))
             frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
             video_arr = np.zeros((frame_count, 224, 128, 3), dtype=np.uint8)
@@ -50,4 +54,9 @@ class Dataset():
                 print(f"Mismatched frame count for {video}, skipping.")
                 continue
 
-            yield (video_arr, key_log)
+            for start in range(0, frame_count - self.window + 1, self.window):
+                end = start + self.window 
+                window_frames = video_arr[start:end]
+                window_keys = key_log[start:end]
+                print(f"Fetching 1 chunk from {start}")
+                yield (window_frames, window_keys)
