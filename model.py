@@ -1,35 +1,83 @@
 import torch
 import torch.nn as nn
-import torchvision.models as models
+from torchvision.models import resnet18, ResNet18_Weights
+
 
 """
-TODO: 
+DJMax Neural Network Model
+==========================
 
-- Preprocess each frame into tensors with basic CNN
-    - we have video frames and we want to convert 
-      them into numerical tensors that can be fed into a neural network.
-    - using  CNN (Convolutional Neural Network), like a pretrained 
-      ResNet or a smaller custom one, to extract features from each frame.
-- Create sequences of features for RNN input
-    - analyzing how frames change over time.
-    - Each frame in the sequence becomes a feature vector 
-      (via the CNN), and the sequence becomes a 2D array
-- implement differnet RNN variants to see which on is the best
-    - Simple RNN (baseline): basic, but weaker at remembering long-term patterns.
-    - LSTM: better memory, widely used.
-    - GRU: simpler and faster than LSTM, still strong.
-- Add linear output layer mapping RNN output to 6-way multi-hot key predictions
-    - After the RNN processes the frame sequence, you get an output at each time step (frame).
-    - You pass this output through a final linear layer to get 6 values - one per DJMAX key
-    - most likely we will use sigmoid activation to turn those into probabilities (between 0 and 1).
-    - The output might look like: [0.2, 0.99, 0.01, 0.01, 0.5, 0.1] - means only key 1 is definitely pressed.
-- Implement loss function (likely Binary Cross Entropy) and training loop
-    - we are using doing multi-label classification (multiple keys at once), 
-      we should use Binary Cross Entropy (BCE) loss, not softmax.
-    - BCE compares predicted probabilities with true labels (0 or 1) for each key.
-    - the training loop should
-        - Feed in video frames
-        - Predict keypresses per frame
-        - Calculate loss between predictions and true key log
-        - Backpropagate and update model weights
+This model is designed for predicting multi-hot key presses (6 keys) in rhythm gameplay (e.g., DJMax),
+using screen recordings of gameplay videos.
+
+Model Architecture:
+-------------------
+1. CNN Feature Extractor:
+   - Uses a partial ResNet-18 backbone pretrained on ImageNet.
+   - Input: frame of size (3 x 112 x 64)
+   - Output: 128-dimensional feature vector per frame
+
+2. GRU Sequence Model:
+   - A single-layer GRU processes the sequence of per-frame features.
+   - Captures short-term temporal dynamics across frames.
+
+3. Fully Connected Output:
+   - A linear layer maps GRU outputs to 6 units (one for each key).
+   - Sigmoid activation (applied during evaluation) produces key probabilities ∈ [0, 1].
+
+Design Notes:
+-------------
+- This is a multi-label prediction task (no softmax; uses sigmoid per key).
+- Input: tensor of shape (batch_size, T, 3, 112, 64), where T = sequence length.
+- Labels: binary matrix of shape (T, 6), one-hot per frame per key.
 """
+
+
+class DJMaxModel(nn.Module):
+    def __init__(self, rnn_type='GRU', hidden_size=64, num_layers=1):
+        super(DJMaxModel, self).__init__()
+        
+        # CNN Feature Extractor
+        resnet = resnet18(weights=ResNet18_Weights.DEFAULT)
+        self.feature_extractor = nn.Sequential(
+            resnet.conv1,
+            resnet.bn1,
+            resnet.relu,
+            resnet.maxpool,
+            resnet.layer1,
+            resnet.layer2,
+            nn.AdaptiveAvgPool2d((1, 1))
+        )
+        self.feature_dim = 128
+        
+        # RNN
+        self.rnn = nn.GRU(
+            input_size=self.feature_dim,
+            hidden_size=hidden_size,
+            num_layers=num_layers,
+            batch_first=True
+        )
+        
+        # Output
+        self.fc = nn.Linear(hidden_size, 6)
+
+    def forward(self, x, lengths):
+        # x shape: (batch, seq_len, C, H, W)
+        batch_size, seq_len = x.shape[0], x.shape[1]
+        
+        features = self.feature_extractor(
+            x.reshape(batch_size * seq_len, *x.shape[2:])
+        )
+        features = features.reshape(batch_size, seq_len, -1)
+        
+        packed = nn.utils.rnn.pack_padded_sequence(
+            features, 
+            lengths.cpu(), 
+            batch_first=True, 
+            enforce_sorted=False
+        )
+        
+        rnn_out, _ = self.rnn(packed)
+        rnn_out, _ = nn.utils.rnn.pad_packed_sequence(rnn_out, batch_first=True)
+        
+        return self.fc(rnn_out) 
