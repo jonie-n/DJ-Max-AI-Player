@@ -30,7 +30,6 @@ class Dataset():
     def data_gen(self):
         videos = os.listdir(self.capture_path)
         videos = [ video for video in videos if video[0] != "."] 
-        videos = videos[:1]
         for video in videos:
             print(f"Fetching 1 video {video}")
             cap = cv2.VideoCapture(os.path.join(self.capture_path, video))
@@ -58,5 +57,5 @@ class Dataset():
                 end = start + self.window 
                 window_frames = video_arr[start:end]
                 window_keys = key_log[start:end]
-                print(f"Fetching 1 chunk from {start}")
+                print(f"Fetching 1 chunk from {start}", end=" ")
                 yield (window_frames, window_keys)

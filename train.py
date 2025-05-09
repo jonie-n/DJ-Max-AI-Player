@@ -39,7 +39,7 @@ def train():
     model.summary()
 
     ds = Dataset("capture_preprop", "key_log_preprop", window=100, batch_size=1)
-    model.fit(x=ds.batched_data, epochs=10, steps_per_epoch=40, callbacks=callback_list)
+    model.fit(x=ds.batched_data, epochs=10, callbacks=callback_list)
 
 def main():
     train()
