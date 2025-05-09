@@ -75,6 +75,48 @@ def test_video_and_labels(video_path, label_path, model, device, chunk_size=100)
     plt.savefig('predictions_vs_truth.png')
     plt.close()
 
+# Commented out video to npy conversion function
+# def video_to_npy(video_path: str, output_path: str):
+#     cap = cv2.VideoCapture(video_path)
+#     frames = []
+#     while True:
+#         ret, frame = cap.read()
+#         if not ret:
+#             break
+#         frames.append(frame)
+#     cap.release()
+#
+#     frames = np.array(frames)
+#     np.save(output_path, frames)
+#     print(f"Saved {len(frames)} frames to {output_path}")
+
+
+# Commented out directory processing logic
+# def process_all_mp4_in_directory(mp4_dir, output_dir, label_dir):
+#     # Loop through all mp4 files in the given directory
+#     for filename in os.listdir(mp4_dir):
+#         if filename.endswith(".mp4"):
+#             video_path = os.path.join(mp4_dir, filename)
+#             
+#             # Get the base filename without extension
+#             base_filename = os.path.splitext(filename)[0]
+#             
+#             # Define paths for output video .npy and label .npy
+#             video_npy_path = os.path.join(output_dir, f"{base_filename}.npy")
+#             label_path = os.path.join(label_dir, f"key_log-{base_filename}.npy")
+#             
+#             # Check if the .npy file already exists, skip if it does
+#             if not os.path.exists(video_npy_path):
+#                 os.makedirs(output_dir, exist_ok=True)
+#                 video_to_npy(video_path, video_npy_path)
+#             
+#             # Test video and labels
+#             if os.path.exists(label_path):
+#                 test_video_and_labels(video_npy_path, label_path)
+#             else:
+#                 print(f"Label file for {base_filename} not found.")
+
+
 def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = DJMaxModel().to(device)
