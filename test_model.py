@@ -76,19 +76,19 @@ def test_video_and_labels(video_path, label_path, model, device, chunk_size=100)
     plt.close()
 
 # Commented out video to npy conversion function
-# def video_to_npy(video_path: str, output_path: str):
-#     cap = cv2.VideoCapture(video_path)
-#     frames = []
-#     while True:
-#         ret, frame = cap.read()
-#         if not ret:
-#             break
-#         frames.append(frame)
-#     cap.release()
-#
-#     frames = np.array(frames)
-#     np.save(output_path, frames)
-#     print(f"Saved {len(frames)} frames to {output_path}")
+def video_to_npy(video_path: str, output_path: str):
+    cap = cv2.VideoCapture(video_path)
+    frames = []
+    while True:
+        ret, frame = cap.read()
+        if not ret:
+            break
+        frames.append(frame)
+    cap.release()
+
+    frames = np.array(frames)
+    np.save(output_path, frames)
+    print(f"Saved {len(frames)} frames to {output_path}")
 
 
 # Commented out directory processing logic
@@ -120,18 +120,18 @@ def test_video_and_labels(video_path, label_path, model, device, chunk_size=100)
 def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = DJMaxModel().to(device)
-    model.load_state_dict(torch.load("cv_final/checkpoints/checkpoint_epoch_10.pth", map_location=device))
+    model.load_state_dict(torch.load("checkpoints/may_9_tiffany/checkpoint_epoch_10.pth", map_location=device))
     
     # Create .npy from video (uncomment to use)
-    # mp4_path = "cv_final/capture_preprop/trimmed_capture-1745601849.9010592.mp4"
-    # npy_output_path = "cv_final/video_preproc/trimmed_capture-1745601849.9010592.npy"
+    # mp4_path = "capture_preprop/trimmed_capture-1746310117.151055.mp4"
+    # npy_output_path = "capture_preprop/trimmed_capture-1746310117.151055.npy"
     
     # os.makedirs(os.path.dirname(npy_output_path), exist_ok=True)
     # video_to_npy(mp4_path, npy_output_path)
 
     # Run test/evaluation
-    label_path = "cv_final/key_log_preprop/key_log-1745601849.9010592.npy"
-    test_video_and_labels("cv_final/video_preproc/trimmed_capture-1745601849.9010592.npy", label_path, model, device)
+    label_path = "key_log_preprop/key_log-1746310117.151055.npy"
+    test_video_and_labels("capture_preprop/trimmed_capture-1746310117.151055.npy", label_path, model, device)
 
 if __name__ == "__main__":
     main()

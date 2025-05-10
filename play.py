@@ -28,13 +28,16 @@ class Player:
         self.keyboard = Controller()
         self.key_pressed_state = {i: False for i in range(6)}
         self.sct = mss()
-        self.model = self.get_loaded_model("checkpoints/checkpoint_epoch_10.pth")
-
+        
         if torch.cuda.is_available():
             self.device = torch.device("cuda")
+        elif torch.backends.mps.is_available():
+            self.device = torch.device("mps")
         else:
             self.device = torch.device("cpu")
-  
+        print(f"Using device: {self.device}")
+
+        self.model = self.get_loaded_model("checkpoints/may_9_tiffany/checkpoint_epoch_10.pth")
   def get_loaded_model(self, path):
         """
         Loads the trained model from the given path.
@@ -65,10 +68,10 @@ class Player:
         for lane, prob in enumerate(predictions):
             is_pressed = self.key_pressed_state[lane]
 
-            if is_pressed and prob < 0.8:
+            if is_pressed and prob < 0.7:
                 self.keyboard.release(KEYS[lane])
                 is_pressed = False
-            elif not is_pressed and prob >= 0.8:
+            elif not is_pressed and prob >= 0.7:
                 self.keyboard.press(KEYS[lane])
                 is_pressed = True
             self.key_pressed_state[lane] = is_pressed
@@ -94,7 +97,9 @@ class Player:
                 while True:
                     start_time = time.time()
                     screen = self.sct.grab({'top': 65, 'left': 352, 'width': 256, 'height': 448})
-                    frame = np.frombuffer(screen.rgb, dtype=np.uint8).reshape((screen.height, screen.width, 3))[::2, ::2, :]
+                    frame = np.frombuffer(screen.rgb, dtype=np.uint8).reshape((screen.height, screen.width, 3))[::4, ::4, :]
+                    # cv2.imshow("screen", frame)
+                    # cv2.waitKey(1)
                     processed_frame = self.preprocess_frame(frame)
 
                     lengths = torch.tensor([1]).to(self.device)
@@ -103,9 +108,9 @@ class Player:
                     
                     # prediction = self.model(processed_frame)[0]
                     # prediction_np = prediction.cpu().numpy()
-                    
+                    print(prediction_np, f" {1/(time.time() - start_time):.2f} fps", end='\r', )
                     self.update_keys(prediction_np)
-
+                    
                     time.sleep(max(1/30 - (time.time() - start_time), 0))
 
         except KeyboardInterrupt:
