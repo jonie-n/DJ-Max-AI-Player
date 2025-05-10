@@ -37,7 +37,7 @@ class Player:
             self.device = torch.device("cpu")
         print(f"Using device: {self.device}")
 
-        self.model = self.get_loaded_model("checkpoints/may_9_lixing/checkpoint_epoch_32_loss_3.6288.pth")
+        self.model = self.get_loaded_model("checkpoints/checkpoint_epoch_28_loss_7.8206.pth")
 
   def get_loaded_model(self, path):
         """
@@ -101,22 +101,21 @@ class Player:
                     screen = self.sct.grab({'top': 65, 'left': 352, 'width': 256, 'height': 448})
                     frame = np.frombuffer(screen.rgb, dtype=np.uint8).reshape((screen.height, screen.width, 3))[::4, ::4, :].copy()
                     # print(frame.shape) # 224, 128, 3
-                    # cv2.imshow("screen", frame)
-                    # cv2.waitKey(1)
                     processed_frame = self.preprocess_frame(frame)
+                    # cv2.imshow("screen", cv2.cvtColor(np.array(processed_frame.squeeze(0).permute(1,2,0).cpu()), cv2.COLOR_RGB2BGR))
+                    # k = cv2.waitKey(1)
                     # shape: 1, 3, 112, 64
-                    buffer = torch.roll(buffer, shifts=-1, dims=0)
-                    buffer[-1] = processed_frame
 
-                    lengths = torch.tensor([len(buffer)]).to(self.device)
-                    input_window = buffer.unsqueeze(0)
-                    output = self.model(input_window, lengths)
+                    output = self.model.inference_forward(processed_frame)
                     prediction_np = torch.sigmoid(output).cpu().numpy()[0, -1]
                     
                     # prediction = self.model(processed_frame)[0]
                     # prediction_np = prediction.cpu().numpy()
                     print([str(f"{i:.2f}") for i in prediction_np], f" {1/(time.time() - start_time):.2f} fps", end='\r')
                     self.update_keys(prediction_np)
+
+                    if time.time() - start_time < 1/30:
+                        time.sleep(1/30 - time.time() + start_time)
                     
         except KeyboardInterrupt:
             print("Interrupted.")

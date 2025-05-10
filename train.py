@@ -17,10 +17,10 @@ def train(checkpoint: str=None):
     Trains the model. If checkpoint is specified, first load then train.
     """
     config = {
-        'lr': 0.0001,        # Learning rate
+        'lr': 0.001,        # Learning rate
         'batch_size': 1,    # Single video per batch
-        'num_epochs': 40,   # Number of full passes over data
-        'seq_length': 400   # Number of frames per training chunk
+        'num_epochs': 60,   # Number of full passes over data
+        'seq_length': 100   # Number of frames per training chunk
     }
 
     if torch.cuda.is_available():
@@ -48,9 +48,15 @@ def train(checkpoint: str=None):
         epoch_last = int(checkpoint.split('_')[2].removesuffix('.pth'))
         config['num_epochs'] += epoch_last
     
+    total_params = sum(p.numel() for p in model.parameters())
+    trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+    print(f"Total parameters: {total_params}")
+    print(f"Trainable parameters: {trainable_params}")
 
     # Use pos_weight to compensate for class imbalance
     pos_weight = torch.tensor([21764 / 3112] * 6).to(device)
+    # pos_weight = torch.tensor(10.0 * 6).to(device)
     # we need pos_weight since most of the time a key isn't pressed; there are 
     # way more 0's than 1's
     criterion = torch.nn.BCEWithLogitsLoss(pos_weight=pos_weight)
@@ -62,7 +68,7 @@ def train(checkpoint: str=None):
         epoch_loss = 0
 
         # Loop over each sample in the dataset 
-        for video, labels in tqdm(train_loader, desc=f'Epoch {epoch}'):
+        for video, labels in tqdm(train_loader, desc=f'Epoch {epoch+1}'):
             video = video.to(device)    # shape: (B, T, C, H, W)
             labels = labels.to(device)  # shape: (B, T, 6)
 
@@ -91,4 +97,4 @@ def train(checkpoint: str=None):
         torch.save(model.state_dict(), f"checkpoint_epoch_{epoch+1}_loss_{avg_loss:.4f}.pth")
 
 if __name__ == "__main__":
-    train("checkpoint_epoch_28.pth")
+    train("checkpoint_epoch_31_loss_7.8912.pth")

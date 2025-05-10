@@ -67,8 +67,8 @@ def test_video_and_labels(video_path, label_path, model, device, chunk_size=100)
     plt.figure(figsize=(15, 10))
     for k in range(6):
         plt.subplot(2, 3, k+1)
-        plt.plot(all_preds[:200, k], label='Predicted', alpha=0.7)
         plt.plot(all_true[:200, k], label='Ground Truth', alpha=0.7)
+        plt.plot(all_preds[:200, k], label='Predicted', alpha=0.7)
         plt.title(f'Key {k} (First 200 frames)')
         plt.legend()
     plt.tight_layout()
@@ -118,20 +118,28 @@ def video_to_npy(video_path: str, output_path: str):
 
 
 def main():
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if torch.cuda.is_available():
+        device = torch.device("cuda")
+    elif torch.backends.mps.is_available():
+        device = torch.device("mps")
+    else:
+        device = torch.device("cpu")
+
+    print(f"Using device: {device}")
+
     model = DJMaxModel().to(device)
-    model.load_state_dict(torch.load("checkpoints/may_9_tiffany/checkpoint_epoch_10.pth", map_location=device))
+    model.load_state_dict(torch.load("checkpoints/checkpoint_epoch_28_loss_7.8206.pth", map_location=device))
     
     # Create .npy from video (uncomment to use)
-    # mp4_path = "capture_preprop/trimmed_capture-1746310117.151055.mp4"
-    # npy_output_path = "capture_preprop/trimmed_capture-1746310117.151055.npy"
+    mp4_path = "capture_preprop/trimmed_capture-1746310117.151055.mp4"
+    npy_output_path = "trimmed_capture-1746310117.151055.npy"
     
     # os.makedirs(os.path.dirname(npy_output_path), exist_ok=True)
     # video_to_npy(mp4_path, npy_output_path)
 
     # Run test/evaluation
     label_path = "key_log_preprop/key_log-1746310117.151055.npy"
-    test_video_and_labels("capture_preprop/trimmed_capture-1746310117.151055.npy", label_path, model, device)
+    test_video_and_labels("trimmed_capture-1746310117.151055.npy", label_path, model, device)
 
 if __name__ == "__main__":
     main()
