@@ -44,6 +44,9 @@ preprocess.py. Need to record more data.
 
     May 1 (Jonie)
         Finished preprocess.py (added validation and trim_video)
+        Implemented validation() so key logs have matching key press/release pairs.
+        Created trim_video() to trim videos and sync them with key logs.
+        Helped make preprocessed data usable for for model training.
 
     May 1 (Lixing)
         Adjustments and fixes for preprocess.py. In capture.py, further reduced
@@ -74,8 +77,16 @@ preprocess.py. Need to record more data.
         Note: remeber to use Masking() layer in RNN model!
 
     May 9 (Jonie)
-        Started and finished play.py.
-        play.py loads the trained model and runs real-time inference on screen captures to simulate key presses. Implemented Player class with methods: preprocess_frame(), update_keys(), release_keys(), and play().
+        Wrote and finalized play.py.
+
+        play.py: loads the trained model and runs real-time gameplay. The file uses screen capture and simulates key presses.
+            Implemented Player class with methods: get_loaded_model(), preprocess_frame(), update_keys(), release_keys(), and play().
+        Player class with modular methods:
+            get_loaded_model(): loads the trained model.
+            preprocess_frame(): captures and processes frames.
+            update_keys(): simulates key presses based on model output probabilities.
+            release_keys(): releases all currently pressed keys.
+            play(): main game loop. Loads the model, captures screen input, and simulate gameplay using key in real time.
 
     May 9 (Tiffany)
         finished writing, training, and testing the model
@@ -96,6 +107,8 @@ preprocess.py. Need to record more data.
             Contains functions and scripts for evaluating the trained model on a test dataset.
 
     May 9 (Jonie)
-        Looked over model.py, generated result graphs, updated main method in test_model to make sure we are able to create .npy files from video files.
+        Looked over model.py, ran the model test to generate result graphs for the poster.
 
-        Updated play.py to use Torch instead of Tensorflow
+        Updated main method in test_model to make sure we are able to create .npy files from video files.
+
+        Updated play.py from using TensorFlow to PyTorch for consistency with the model and training.
