@@ -108,7 +108,12 @@ preprocess.py. Need to record more data.
 
     May 9 (Jonie)
         Looked over model.py, ran the model test to generate result graphs for the poster.
-
         Updated main method in test_model to make sure we are able to create .npy files from video files.
 
         Updated play.py from using TensorFlow to PyTorch for consistency with the model and training.
+
+    May 9 (Lixing)
+        Since we switched to torch, I rewrote dataset.py, expanding
+        VideoDataset() for torch API and so the model can train from the whole
+        dataset instead of just 1 video.
+        Adjusted train.py so we can use Apple MPS for training.

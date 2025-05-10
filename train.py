@@ -1,48 +1,94 @@
-import tensorflow as tf
+import torch
+import torch.optim as optim
+from torch.utils.data import Dataset, DataLoader
+import numpy as np
+import torch.nn.functional as F
+from tqdm import tqdm, trange
 from model import DJMaxModel
-from dataset import Dataset
-import os 
-import numpy 
+from dataset import VideoDataset
+import matplotlib.pyplot as plt
+import os
 
-class CustomModelSaver(tf.keras.callbacks.Callback):
-    """ Custom Keras callback for saving weights of networks. """
 
-    def __init__(self, checkpoint_dir: str):
-        super().__init__()
 
-        self.checkpoint_dir = checkpoint_dir
+# Main training loop
+def train(checkpoint: str=None):
+    """
+    Trains the model. If checkpoint is specified, first load then train.
+    """
+    config = {
+        'lr': 0.0001,        # Learning rate
+        'batch_size': 1,    # Single video per batch
+        'num_epochs': 40,   # Number of full passes over data
+        'seq_length': 400   # Number of frames per training chunk
+    }
 
-    def on_epoch_end(self, epoch, logs=None):
-        cur_acc = logs["accuracy"]
+    if torch.cuda.is_available():
+        device = torch.device("cuda")
+    elif torch.backends.mps.is_available():
+        device = torch.device("mps")
+    else:
+        device = torch.device("cpu")
 
-        save_name = "weights.e{0:03d}-acc{1:.4f}.weights.h5".format(
-            epoch, cur_acc)
+    print(f"Using device: {device}")
 
-        save_location = os.path.join(self.checkpoint_dir, save_name)
-        self.model.save_weights(save_location)
-
-def train():
-    callback_list = [
-        tf.keras.callbacks.TensorBoard(
-            log_dir="./tf_train_logs",
-            update_freq='batch',
-            profile_batch=0),
-        CustomModelSaver("./tf_checkpoints")
-    ]
-    model = DJMaxModel('GRU', 64, 1)
-    model(tf.keras.Input(shape=(None, 224, 128, 3)))
-    model.compile(
-        optimizer='adam',
-        loss=tf.keras.losses.MeanSquaredError,
-        metrics=['accuracy'],
+    # Load the data!
+    dataset = VideoDataset(
+        "./capture_preprop", "./key_log_preprop"
     )
-    model.summary()
+    train_loader = DataLoader(dataset, batch_size=1, shuffle=True)
+    
+    # Initialize model
+    model = DJMaxModel().to(device)
 
-    ds = Dataset("capture_preprop", "key_log_preprop", window=100, batch_size=1)
-    model.fit(x=ds.batched_data, epochs=10, callbacks=callback_list)
+    epoch_last = 0
+    # Load from an existing checkpoint
+    if checkpoint is not None:
+        model.load_state_dict(torch.load(checkpoint, weights_only=True))
+        epoch_last = int(checkpoint.split('_')[2].removesuffix('.pth'))
+        config['num_epochs'] += epoch_last
+    
 
-def main():
-    train()
+    # Use pos_weight to compensate for class imbalance
+    pos_weight = torch.tensor([21764 / 3112] * 6).to(device)
+    # we need pos_weight since most of the time a key isn't pressed; there are 
+    # way more 0's than 1's
+    criterion = torch.nn.BCEWithLogitsLoss(pos_weight=pos_weight)
+    optimizer = optim.Adam(model.parameters(), lr=config['lr'])
+
+    # Training over multiple epochs
+    for epoch in range(epoch_last, config['num_epochs']):
+        model.train()
+        epoch_loss = 0
+
+        # Loop over each sample in the dataset 
+        for video, labels in tqdm(train_loader, desc=f'Epoch {epoch}'):
+            video = video.to(device)    # shape: (B, T, C, H, W)
+            labels = labels.to(device)  # shape: (B, T, 6)
+
+            seq_len = video.shape[1]
+            # Train on sequential chunks
+            # I have this because if it is too big it crashes my MAC :(
+            for i in range(0, seq_len, config['seq_length']):
+                chunk = video[:, i:i+config['seq_length']]          # shape: (B, chunk_len, C, H, W)
+                chunk_labels = labels[:, i:i+config['seq_length']]  # shape: (B, chunk_len, 6)
+                chunk_len = chunk.shape[1]                          
+
+                optimizer.zero_grad()
+                outputs = model(chunk.contiguous(), torch.tensor([chunk_len]).to(device))  # raw logits
+                # need .contiguous() to ensure training on MPS device
+                loss = criterion(outputs.squeeze(0), chunk_labels.squeeze(0))
+                loss.backward()
+                optimizer.step()
+
+                epoch_loss += loss.item()
+
+        # Average loss per chunk for reporting
+        avg_loss = epoch_loss / (seq_len / config['seq_length'])
+        print(f"Epoch {epoch+1}, Loss: {avg_loss:.4f}")
+        
+        # Save model checkpoint after each epoch
+        torch.save(model.state_dict(), f"checkpoint_epoch_{epoch+1}_loss_{avg_loss:.4f}.pth")
 
 if __name__ == "__main__":
-    main()
+    train("checkpoint_epoch_28.pth")
