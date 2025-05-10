@@ -37,7 +37,8 @@ class Player:
             self.device = torch.device("cpu")
         print(f"Using device: {self.device}")
 
-        self.model = self.get_loaded_model("checkpoints/may_9_tiffany/checkpoint_epoch_10.pth")
+        self.model = self.get_loaded_model("checkpoints/may_9_lixing/checkpoint_epoch_32_loss_3.6288.pth")
+
   def get_loaded_model(self, path):
         """
         Loads the trained model from the given path.
@@ -56,7 +57,7 @@ class Player:
         """
         Processes the frame to feed into the model.
         """
-        resized_frame = cv2.resize(resized_frame, (128, 224)).astype(np.float32)/255.0
+        resized_frame = resized_frame.astype(np.float32)/255.0
         frame = torch.from_numpy(resized_frame).permute(2, 0, 1).unsqueeze(0)
         return torch.nn.functional.interpolate(frame, size=(112, 64), mode='bilinear').to(self.device)
 
@@ -68,10 +69,10 @@ class Player:
         for lane, prob in enumerate(predictions):
             is_pressed = self.key_pressed_state[lane]
 
-            if is_pressed and prob < 0.7:
+            if is_pressed and prob < 0.8:
                 self.keyboard.release(KEYS[lane])
                 is_pressed = False
-            elif not is_pressed and prob >= 0.7:
+            elif not is_pressed and prob >= 0.8:
                 self.keyboard.press(KEYS[lane])
                 is_pressed = True
             self.key_pressed_state[lane] = is_pressed
@@ -94,25 +95,29 @@ class Player:
         print("Starting program...")
         try:
             with torch.no_grad():
+                buffer = torch.zeros(100, 3, 112, 64).to(self.device)
                 while True:
                     start_time = time.time()
                     screen = self.sct.grab({'top': 65, 'left': 352, 'width': 256, 'height': 448})
-                    frame = np.frombuffer(screen.rgb, dtype=np.uint8).reshape((screen.height, screen.width, 3))[::4, ::4, :]
+                    frame = np.frombuffer(screen.rgb, dtype=np.uint8).reshape((screen.height, screen.width, 3))[::4, ::4, :].copy()
+                    # print(frame.shape) # 224, 128, 3
                     # cv2.imshow("screen", frame)
                     # cv2.waitKey(1)
                     processed_frame = self.preprocess_frame(frame)
+                    # shape: 1, 3, 112, 64
+                    buffer = torch.roll(buffer, shifts=-1, dims=0)
+                    buffer[-1] = processed_frame
 
-                    lengths = torch.tensor([1]).to(self.device)
-                    output = self.model(processed_frame.unsqueeze(0), lengths)
-                    prediction_np = torch.sigmoid(output).cpu().numpy()[0][0]
+                    lengths = torch.tensor([len(buffer)]).to(self.device)
+                    input_window = buffer.unsqueeze(0)
+                    output = self.model(input_window, lengths)
+                    prediction_np = torch.sigmoid(output).cpu().numpy()[0, -1]
                     
                     # prediction = self.model(processed_frame)[0]
                     # prediction_np = prediction.cpu().numpy()
-                    print(prediction_np, f" {1/(time.time() - start_time):.2f} fps", end='\r', )
+                    print([str(f"{i:.2f}") for i in prediction_np], f" {1/(time.time() - start_time):.2f} fps", end='\r')
                     self.update_keys(prediction_np)
                     
-                    time.sleep(max(1/30 - (time.time() - start_time), 0))
-
         except KeyboardInterrupt:
             print("Interrupted.")
 
