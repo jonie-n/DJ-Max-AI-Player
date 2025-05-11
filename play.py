@@ -37,7 +37,7 @@ class Player:
             self.device = torch.device("cpu")
         print(f"Using device: {self.device}")
 
-        self.model = self.get_loaded_model("checkpoints/checkpoint_epoch_28_loss_7.8206.pth")
+        self.model = self.get_loaded_model("checkpoint_epoch_16_loss_6.4561.pth")
 
   def get_loaded_model(self, path):
         """

@@ -128,7 +128,7 @@ def main():
     print(f"Using device: {device}")
 
     model = DJMaxModel().to(device)
-    model.load_state_dict(torch.load("checkpoints/checkpoint_epoch_28_loss_7.8206.pth", map_location=device))
+    model.load_state_dict(torch.load("checkpoint_epoch_24_loss_3.3570.pth", map_location=device))
     
     # Create .npy from video (uncomment to use)
     mp4_path = "capture_preprop/trimmed_capture-1746310117.151055.mp4"

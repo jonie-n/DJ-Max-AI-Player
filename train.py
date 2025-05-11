@@ -55,8 +55,9 @@ def train(checkpoint: str=None):
     print(f"Trainable parameters: {trainable_params}")
 
     # Use pos_weight to compensate for class imbalance
-    pos_weight = torch.tensor([21764 / 3112] * 6).to(device)
-    # pos_weight = torch.tensor(10.0 * 6).to(device)
+    # pos_weight = torch.tensor([21764 / 3112] * 6).to(device)
+    # pos_weight = (torch.ones(6)*(771061/89765)).to(device)
+    pos_weight = (torch.ones(6)*30).to(device)
     # we need pos_weight since most of the time a key isn't pressed; there are 
     # way more 0's than 1's
     criterion = torch.nn.BCEWithLogitsLoss(pos_weight=pos_weight)
@@ -97,4 +98,4 @@ def train(checkpoint: str=None):
         torch.save(model.state_dict(), f"checkpoint_epoch_{epoch+1}_loss_{avg_loss:.4f}.pth")
 
 if __name__ == "__main__":
-    train("checkpoint_epoch_31_loss_7.8912.pth")
+    train()

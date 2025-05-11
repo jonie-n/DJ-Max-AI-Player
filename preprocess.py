@@ -327,5 +327,14 @@ def main():
     print(f"Processed {len(logs)} video-key_log pairs.")
 
 if __name__ == "__main__":
-    main()
+    # main()
+    logs = os.listdir(logs_path)
+    logs = [ log for log in logs if log[0] != '.' ] #remove .DS_Store
+    count_0 = 0
+    count_1 = 0
+    for log in logs:
+        arr = key_log_to_array(log, from_path=preprop_logs_path, show=True)
+        count_0 += np.sum(arr==0)
+        count_1 += np.sum(arr==1)
     
+    print(count_0, count_1)
