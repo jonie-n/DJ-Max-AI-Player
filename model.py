@@ -70,7 +70,14 @@ class DJMaxModel(nn.Module):
                        (self.feature_W//2, self.feature_W)]
 
         # extract key information from "tracks"
-        self.nkey_extract = nn.Conv2d(self.feature_dim, 1, (1, self.feature_W//4), padding="valid")
+        self.wkey_extract = nn.Conv2d(self.feature_dim, 1, (1, self.feature_W//4), padding="valid")
+        # self.okey_extract = nn.Conv2d(self.feature_dim, 1, (1, self.feature_W//4), padding="valid")
+        self.okey_extract = nn.Sequential(
+            nn.Conv2d(self.feature_dim, self.feature_dim, 3, padding="same"),
+            nn.BatchNorm2d(self.feature_dim),
+            nn.ReLU(),
+            nn.Conv2d(self.feature_dim, 1, (1, self.feature_W//4), padding="valid")
+        )
         self.skey_extract = nn.Conv2d(self.feature_dim, 1, (1, self.feature_W//2), padding="valid")
 
         # feed each extracted sequence to RNN
@@ -94,20 +101,16 @@ class DJMaxModel(nn.Module):
         
         # split into tracks and extract key information, then assemble the sequences
         input_to_rnn = []
-        for start, end in self.slices[0:1]:
+
+        for i, (start, end) in enumerate(self.slices):
             slice = features[:,:,:,start:end] # split width-wise 
-            slice = slice.contiguous()
-            slice = self.skey_extract(slice) # compress width and channels
-            input_to_rnn.append(slice)
-        for start, end in self.slices[1:5]:
-            slice = features[:,:,:,start:end] # split width-wise 
-            slice = slice.contiguous()
-            slice = self.nkey_extract(slice) # compress width and channels
-            input_to_rnn.append(slice)
-        for start, end in self.slices[5:]:
-            slice = features[:,:,:,start:end] # split width-wise 
-            slice = slice.contiguous()
-            slice = self.skey_extract(slice) # compress width and channels
+            # slice = slice.contiguous()
+            if i == 0 or i == 5:
+                slice = self.skey_extract(slice) # compress width and channels
+            elif i == 1 or i == 4:
+                slice = self.wkey_extract(slice) # compress width and channels
+            else:
+                slice = self.okey_extract(slice) # compress width and channels
             input_to_rnn.append(slice)
         
         input_to_rnn = torch.stack(input_to_rnn, dim=2) 
@@ -129,20 +132,16 @@ class DJMaxModel(nn.Module):
         
         # split into tracks and extract key information, then assemble the sequences
         input_to_rnn = []
-        for start, end in self.slices[0:1]:
+        
+        for i, (start, end) in enumerate(self.slices):
             slice = features[:,:,:,start:end] # split width-wise 
-            slice = slice.contiguous()
-            slice = self.skey_extract(slice) # compress width and channels
-            input_to_rnn.append(slice)
-        for start, end in self.slices[1:5]:
-            slice = features[:,:,:,start:end] # split width-wise 
-            slice = slice.contiguous()
-            slice = self.nkey_extract(slice) # compress width and channels
-            input_to_rnn.append(slice)
-        for start, end in self.slices[5:]:
-            slice = features[:,:,:,start:end] # split width-wise 
-            slice = slice.contiguous()
-            slice = self.skey_extract(slice) # compress width and channels
+            slice = slice.contiguous() # needed for MPS inference
+            if i == 0 or i == 5:
+                slice = self.skey_extract(slice) # compress width and channels
+            elif i == 1 or i == 4:
+                slice = self.wkey_extract(slice) # compress width and channels
+            else:
+                slice = self.okey_extract(slice) # compress width and channels
             input_to_rnn.append(slice)
         
         input_to_rnn = torch.stack(input_to_rnn, dim=2) 

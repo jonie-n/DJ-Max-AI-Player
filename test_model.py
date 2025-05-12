@@ -51,7 +51,9 @@ def test_video_and_labels(video_path, label_path, model, device, chunk_size=100)
     # Concatenate all results
     all_preds = np.concatenate(all_preds)
     all_true = np.concatenate(all_true)
-    frame_window = (200, 400)
+    frame_start = 200
+    frame_duration = 200
+    frame_window = (frame_start, frame_start + frame_duration)
     #visualization
     plt.figure(figsize=(15, 10))
     for k in range(6):
@@ -133,7 +135,7 @@ def main():
     print(f"Using device: {device}")
 
     model = DJMaxModel().to(device)
-    model.load_state_dict(torch.load("checkpoint_epoch_14_loss_0.3229.pth", map_location=device))
+    model.load_state_dict(torch.load("checkpoint_epoch_13_loss_0.3087.pth", map_location=device))
     
     # Create .npy from video (uncomment to use)
     # mp4_path = "trimmed_capture-1746310117.151055.mp4"

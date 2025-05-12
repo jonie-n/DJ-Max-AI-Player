@@ -34,7 +34,7 @@ def dynamic_loss(predict, target):
     # Use pos_weight to compensate for class imbalance
     # pos_weight = torch.tensor([21764 / 3112] * 6).to(device)
     # pos_weight = (torch.ones(6)*(771061/89765)).to(device)
-    pos_weight = torch.tensor([20, 25, 25, 25, 25, 20], dtype=torch.float32).to(target.device)
+    pos_weight = torch.tensor([25, 25, 25, 25, 25, 25], dtype=torch.float32).to(target.device)
     # we need pos_weight since most of the time a key isn't pressed; there are 
     # way more 0's than 1's
     criterion = torch.nn.BCEWithLogitsLoss(pos_weight=pos_weight, reduction='none')
@@ -49,7 +49,7 @@ def train(checkpoint: str=None):
     Trains the model. If checkpoint is specified, trains the specified checkpoint.
     """
     config = {
-        'lr': 0.0001,        # Learning rate
+        'lr': 0.005,        # Learning rate
         'batch_size': 1,    # Single video per batch
         'num_epochs': 60,   # Number of full passes over data
         'seq_length': 100   # Number of frames per training chunk
@@ -128,4 +128,4 @@ def train(checkpoint: str=None):
         torch.save(model.state_dict(), f"checkpoint_epoch_{epoch+1}_loss_{avg_loss:.4f}.pth")
 
 if __name__ == "__main__":
-    train("checkpoint_epoch_11_loss_0.4182.pth")
+    train()
