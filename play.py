@@ -87,7 +87,7 @@ class Player:
             # elif not is_pressed and prob >= 0.5:
             #     self.keyboard.press(KEYS[lane])
             #     is_pressed = True
-            if prob < 0.3:
+            if prob < 0.6:
                 self.keyboard.release(KEYS[lane])
             else:
                 self.keyboard.press(KEYS[lane])
