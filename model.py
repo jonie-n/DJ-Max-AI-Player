@@ -1,6 +1,5 @@
 import torch
 import torch.nn as nn
-import timm
 from torchvision.models import resnet18, ResNet18_Weights
 
 
@@ -71,13 +70,7 @@ class DJMaxModel(nn.Module):
 
         # extract key information from "tracks"
         self.wkey_extract = nn.Conv2d(self.feature_dim, 1, (1, self.feature_W//4), padding="valid")
-        # self.okey_extract = nn.Conv2d(self.feature_dim, 1, (1, self.feature_W//4), padding="valid")
-        self.okey_extract = nn.Sequential(
-            nn.Conv2d(self.feature_dim, self.feature_dim, 3, padding="same"),
-            nn.BatchNorm2d(self.feature_dim),
-            nn.ReLU(),
-            nn.Conv2d(self.feature_dim, 1, (1, self.feature_W//4), padding="valid")
-        )
+        self.okey_extract = nn.Conv2d(self.feature_dim, 1, (1, self.feature_W//4), padding="valid")
         self.skey_extract = nn.Conv2d(self.feature_dim, 1, (1, self.feature_W//2), padding="valid")
 
         # feed each extracted sequence to RNN
@@ -90,6 +83,7 @@ class DJMaxModel(nn.Module):
         
         # Used for inference
         self.last_hidden = None
+        self.frame_count = 0
 
     def forward(self, x, lengths):
         # x shape: (batch, seq_len, C, H, W)
@@ -126,8 +120,10 @@ class DJMaxModel(nn.Module):
     
     def inference_forward(self, x):
         # x is just 1 frame, ndim = 4, of shape (1, C, H, W)
-        
-        # assert batch_size == 1
+        self.frame_count += 1
+        if self.frame_count % 100 == 0:
+            self.last_hidden = None
+    
         features = self.feature_extractor(x) # shape: 1, self.feature_dim, self.feature_H, self.feature_W
         
         # split into tracks and extract key information, then assemble the sequences
@@ -140,7 +136,7 @@ class DJMaxModel(nn.Module):
                 slice = self.skey_extract(slice) # compress width and channels
             elif i == 1 or i == 4:
                 slice = self.wkey_extract(slice) # compress width and channels
-            else:
+            elif i == 2 or i == 3:
                 slice = self.okey_extract(slice) # compress width and channels
             input_to_rnn.append(slice)
         
