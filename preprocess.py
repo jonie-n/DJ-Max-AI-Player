@@ -2,11 +2,6 @@ import numpy as np
 import cv2 
 import os
 import matplotlib.pyplot as plt
-from time import time, sleep
-from mss import mss 
-import imageio
-import threading
-from pynput import keyboard
 
 def validation(log: str, from_path: str):
     """
@@ -280,6 +275,43 @@ def key_log_to_npy(log: str, from_path: str, to_path: str, trim_info: tuple[int,
 
     return 
 
+
+# copied from test_model.py
+# Commented out video to npy conversion function
+def video_to_npy(video_path: str, output_path: str):
+    cap = cv2.VideoCapture(video_path)
+    frames = []
+    while True:
+        ret, frame = cap.read()
+        if not ret:
+            break
+        frames.append(frame)
+    cap.release()
+
+    frames = np.array(frames)
+    np.save(output_path, frames)
+    print(f"Saved {len(frames)} frames to {output_path}")
+
+
+# Commented out directory processing logic
+def process_all_mp4_in_directory(mp4_dir, output_dir):
+    # Loop through all mp4 files in the given directory
+    for filename in os.listdir(mp4_dir):
+        if filename.endswith(".mp4"):
+            video_path = os.path.join(mp4_dir, filename)
+            
+            # Get the base filename without extension
+            base_filename = os.path.splitext(filename)[0]
+            
+            # Define paths for output video .npy and label .npy
+            video_npy_path = os.path.join(output_dir, f"{base_filename}.npy")
+            # label_path = os.path.join(label_dir, f"key_log-{base_filename}.npy")
+            
+            # Check if the .npy file already exists, skip if it does
+            if not os.path.exists(video_npy_path):
+                os.makedirs(output_dir, exist_ok=True)
+                video_to_npy(video_path, video_npy_path)
+                
 logs_path = "./key_log"
 capture_path = "./capture"
 # | |
@@ -327,14 +359,9 @@ def main():
     print(f"Processed {len(logs)} video-key_log pairs.")
 
 if __name__ == "__main__":
+    # uncomment main() to preprocess data
     # main()
-    logs = os.listdir(logs_path)
-    logs = [ log for log in logs if log[0] != '.' ] #remove .DS_Store
-    count_0 = 0
-    count_1 = 0
-    for log in logs:
-        arr = key_log_to_array(log, from_path=preprop_logs_path, show=True)
-        count_0 += np.sum(arr==0)
-        count_1 += np.sum(arr==1)
     
-    print(count_0, count_1)
+    # optionally, convert trimmed videos to npy
+    process_all_mp4_in_directory(preprop_capture_path, "./capture_preprop_npy")
+    

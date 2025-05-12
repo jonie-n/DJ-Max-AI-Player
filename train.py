@@ -10,14 +10,46 @@ import matplotlib.pyplot as plt
 import os
 
 
-
+def moving_avg(t):
+    # shape of t is (B, T, 6)
+    t = t.permute(0, 2, 1)
+    k_size = 3
+    center = k_size // 2
+    kernel = [1 - abs(i - center)/center for i in range(k_size)]
+    
+    kernel = torch.tensor(kernel)
+    kernel = kernel.repeat(6, 1).unsqueeze(1).to(t.device)
+    
+    out = F.conv1d(t, kernel, groups=6, padding="same")
+    
+    return out.permute(0, 2, 1)
+    
+def dynamic_loss(predict, target):
+    # both have shape (B, T, 6)
+    delta = torch.abs(target - target.roll(1, 1))
+    delta[:, 0] = 0 
+    weight = torch.ones_like(target) + delta + delta.roll(1, 1) + delta.roll(1, 2) + delta.roll(1, -1)
+    
+    target = moving_avg(target).clamp(max=1.0)
+    # Use pos_weight to compensate for class imbalance
+    # pos_weight = torch.tensor([21764 / 3112] * 6).to(device)
+    # pos_weight = (torch.ones(6)*(771061/89765)).to(device)
+    pos_weight = torch.tensor([20, 25, 25, 25, 25, 20], dtype=torch.float32).to(target.device)
+    # we need pos_weight since most of the time a key isn't pressed; there are 
+    # way more 0's than 1's
+    criterion = torch.nn.BCEWithLogitsLoss(pos_weight=pos_weight, reduction='none')
+    loss = criterion(predict, target)
+    
+    weighted = loss * weight
+    return weighted.mean()
+    
 # Main training loop
 def train(checkpoint: str=None):
     """
-    Trains the model. If checkpoint is specified, first load then train.
+    Trains the model. If checkpoint is specified, trains the specified checkpoint.
     """
     config = {
-        'lr': 0.001,        # Learning rate
+        'lr': 0.0001,        # Learning rate
         'batch_size': 1,    # Single video per batch
         'num_epochs': 60,   # Number of full passes over data
         'seq_length': 100   # Number of frames per training chunk
@@ -54,23 +86,20 @@ def train(checkpoint: str=None):
     print(f"Total parameters: {total_params}")
     print(f"Trainable parameters: {trainable_params}")
 
-    # Use pos_weight to compensate for class imbalance
-    # pos_weight = torch.tensor([21764 / 3112] * 6).to(device)
-    # pos_weight = (torch.ones(6)*(771061/89765)).to(device)
-    pos_weight = (torch.ones(6)*30).to(device)
-    # we need pos_weight since most of the time a key isn't pressed; there are 
-    # way more 0's than 1's
-    criterion = torch.nn.BCEWithLogitsLoss(pos_weight=pos_weight)
+    
+    criterion = dynamic_loss
     optimizer = optim.Adam(model.parameters(), lr=config['lr'])
 
     # Training over multiple epochs
     for epoch in range(epoch_last, config['num_epochs']):
         model.train()
         epoch_loss = 0
-
+        num_chunks = 0
         # Loop over each sample in the dataset 
         for video, labels in tqdm(train_loader, desc=f'Epoch {epoch+1}'):
             video = video.to(device)    # shape: (B, T, C, H, W)
+            
+
             labels = labels.to(device)  # shape: (B, T, 6)
 
             seq_len = video.shape[1]
@@ -84,18 +113,19 @@ def train(checkpoint: str=None):
                 optimizer.zero_grad()
                 outputs = model(chunk.contiguous(), torch.tensor([chunk_len]).to(device))  # raw logits
                 # need .contiguous() to ensure training on MPS device
-                loss = criterion(outputs.squeeze(0), chunk_labels.squeeze(0))
+                loss = criterion(outputs, chunk_labels)
                 loss.backward()
                 optimizer.step()
 
+                num_chunks += 1
                 epoch_loss += loss.item()
 
         # Average loss per chunk for reporting
-        avg_loss = epoch_loss / (seq_len / config['seq_length'])
+        avg_loss = epoch_loss / num_chunks
         print(f"Epoch {epoch+1}, Loss: {avg_loss:.4f}")
         
         # Save model checkpoint after each epoch
         torch.save(model.state_dict(), f"checkpoint_epoch_{epoch+1}_loss_{avg_loss:.4f}.pth")
 
 if __name__ == "__main__":
-    train()
+    train("checkpoint_epoch_11_loss_0.4182.pth")

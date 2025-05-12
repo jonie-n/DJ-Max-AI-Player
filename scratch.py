@@ -83,13 +83,36 @@
 #     time.sleep(1)
 #     print(i, end='\r')
 
-import time
-from pynput.keyboard import Controller
+# import time
+# from pynput.keyboard import Controller
 
-keyboard = Controller()
+# keyboard = Controller()
 
-for i in range(1):
-    keyboard.press('q')
-    time.sleep(1)
-    keyboard.release('q')
-    time.sleep(1)
+# for i in range(1):
+#     keyboard.press('q')
+#     time.sleep(1)
+#     keyboard.release('q')
+#     time.sleep(1)
+
+import torch.nn.functional as F
+import torch 
+# loss = torch.nn.BCEWithLogitsLoss()
+# print(loss(torch.tensor([0.0]), torch.tensor([1.0])))
+def moving_avg(t):
+    # shape of t is (B, T, 6)
+    t = t.permute(0, 2, 1)
+    k_size = 7
+    center = k_size // 2
+    kernel = [1 - abs(i - center)/center for i in range(k_size)]
+    
+    kernel = torch.tensor(kernel)
+    kernel = kernel.repeat(6, 1).unsqueeze(1).to(t.device)
+    
+    p_size = k_size // 2
+    out = F.conv1d(t, kernel, groups=6, padding=p_size)
+    
+    return out.permute(0, 2, 1)
+ 
+
+x = moving_avg(torch.tensor([[0,0,0,0,0,0],[1,1,1,1,1,1],[0,0,0,0,0,0]], dtype=torch.float32).unsqueeze(0))
+print(x)

@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 
 trimmed_capture-*.npy
+
+capture_preprop_npy/

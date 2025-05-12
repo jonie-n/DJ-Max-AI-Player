@@ -43,7 +43,7 @@ def test_video_and_labels(video_path, label_path, model, device, chunk_size=100)
             # Forward pass
             outputs = model(chunk.unsqueeze(0), torch.tensor([len(chunk)]).to(device))
             probs = torch.sigmoid(outputs).cpu().numpy()[0]  # (seq_len, 6)
-            preds = (probs > 0.5).astype(float)
+            preds = (probs ).astype(float) #> 0.5
             
             all_preds.append(preds)
             all_true.append(chunk_labels)
@@ -51,17 +51,6 @@ def test_video_and_labels(video_path, label_path, model, device, chunk_size=100)
     # Concatenate all results
     all_preds = np.concatenate(all_preds)
     all_true = np.concatenate(all_true)
-
-    # Calculate metrics
-    print("\n=== Evaluation Metrics ===")
-    for k in range(6):
-        acc = accuracy_score(all_true[:, k], all_preds[:, k])
-        print(f"Key {k} Accuracy: {acc:.4f}")
-    
-    print("\nOverall Metrics:")
-    print(f"Micro F1: {f1_score(all_true, all_preds, average='micro'):.4f}")
-    print(f"Micro Precision: {precision_score(all_true, all_preds, average='micro'):.4f}")
-    print(f"Micro Recall: {recall_score(all_true, all_preds, average='micro'):.4f}")
 
     #visualization
     plt.figure(figsize=(15, 10))
@@ -74,6 +63,22 @@ def test_video_and_labels(video_path, label_path, model, device, chunk_size=100)
     plt.tight_layout()
     plt.savefig('predictions_vs_truth.png')
     plt.close()
+    
+    
+    # Calculate metrics
+    all_preds = (all_preds > 0.5)
+
+    print("\n=== Evaluation Metrics ===")
+    for k in range(6):
+        acc = accuracy_score(all_true[:, k], all_preds[:, k])
+        print(f"Key {k} Accuracy: {acc:.4f}")
+    
+    print("\nOverall Metrics:")
+    print(f"Micro F1: {f1_score(all_true, all_preds, average='micro'):.4f}")
+    print(f"Micro Precision: {precision_score(all_true, all_preds, average='micro'):.4f}")
+    print(f"Micro Recall: {recall_score(all_true, all_preds, average='micro'):.4f}")
+
+    
 
 # Commented out video to npy conversion function
 def video_to_npy(video_path: str, output_path: str):
@@ -92,23 +97,23 @@ def video_to_npy(video_path: str, output_path: str):
 
 
 # Commented out directory processing logic
-# def process_all_mp4_in_directory(mp4_dir, output_dir, label_dir):
-#     # Loop through all mp4 files in the given directory
-#     for filename in os.listdir(mp4_dir):
-#         if filename.endswith(".mp4"):
-#             video_path = os.path.join(mp4_dir, filename)
-#             
-#             # Get the base filename without extension
-#             base_filename = os.path.splitext(filename)[0]
-#             
-#             # Define paths for output video .npy and label .npy
-#             video_npy_path = os.path.join(output_dir, f"{base_filename}.npy")
-#             label_path = os.path.join(label_dir, f"key_log-{base_filename}.npy")
-#             
-#             # Check if the .npy file already exists, skip if it does
-#             if not os.path.exists(video_npy_path):
-#                 os.makedirs(output_dir, exist_ok=True)
-#                 video_to_npy(video_path, video_npy_path)
+def process_all_mp4_in_directory(mp4_dir, output_dir, label_dir):
+    # Loop through all mp4 files in the given directory
+    for filename in os.listdir(mp4_dir):
+        if filename.endswith(".mp4"):
+            video_path = os.path.join(mp4_dir, filename)
+            
+            # Get the base filename without extension
+            base_filename = os.path.splitext(filename)[0]
+            
+            # Define paths for output video .npy and label .npy
+            video_npy_path = os.path.join(output_dir, f"{base_filename}.npy")
+            # label_path = os.path.join(label_dir, f"key_log-{base_filename}.npy")
+            
+            # Check if the .npy file already exists, skip if it does
+            if not os.path.exists(video_npy_path):
+                os.makedirs(output_dir, exist_ok=True)
+                video_to_npy(video_path, video_npy_path)
 #             
 #             # Test video and labels
 #             if os.path.exists(label_path):
@@ -128,17 +133,17 @@ def main():
     print(f"Using device: {device}")
 
     model = DJMaxModel().to(device)
-    model.load_state_dict(torch.load("checkpoint_epoch_24_loss_3.3570.pth", map_location=device))
+    model.load_state_dict(torch.load("checkpoint_epoch_14_loss_0.3229.pth", map_location=device))
     
     # Create .npy from video (uncomment to use)
-    mp4_path = "capture_preprop/trimmed_capture-1746310117.151055.mp4"
-    npy_output_path = "trimmed_capture-1746310117.151055.npy"
+    # mp4_path = "trimmed_capture-1746310117.151055.mp4"
+    # npy_output_path = "trimmed_capture-1746310117.151055.npy"
     
     # os.makedirs(os.path.dirname(npy_output_path), exist_ok=True)
     # video_to_npy(mp4_path, npy_output_path)
 
     # Run test/evaluation
-    label_path = "key_log_preprop/key_log-1746310117.151055.npy"
+    label_path = "key_log-1746310117.151055.npy"
     test_video_and_labels("trimmed_capture-1746310117.151055.npy", label_path, model, device)
 
 if __name__ == "__main__":
