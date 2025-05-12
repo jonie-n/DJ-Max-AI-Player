@@ -51,14 +51,14 @@ def test_video_and_labels(video_path, label_path, model, device, chunk_size=100)
     # Concatenate all results
     all_preds = np.concatenate(all_preds)
     all_true = np.concatenate(all_true)
-
+    frame_window = (200, 400)
     #visualization
     plt.figure(figsize=(15, 10))
     for k in range(6):
         plt.subplot(2, 3, k+1)
-        plt.plot(all_true[:200, k], label='Ground Truth', alpha=0.7)
-        plt.plot(all_preds[:200, k], label='Predicted', alpha=0.7)
-        plt.title(f'Key {k} (First 200 frames)')
+        plt.plot(all_true[frame_window[0]:frame_window[1], k], label='Ground Truth', alpha=0.7)
+        plt.plot(all_preds[frame_window[0]:frame_window[1], k], label='Predicted', alpha=0.7)
+        plt.title(f'Key {k} (frame {frame_window[0]} to frame {frame_window[1]})')
         plt.legend()
     plt.tight_layout()
     plt.savefig('predictions_vs_truth.png')

@@ -96,14 +96,17 @@ class DJMaxModel(nn.Module):
         input_to_rnn = []
         for start, end in self.slices[0:1]:
             slice = features[:,:,:,start:end] # split width-wise 
+            slice = slice.contiguous()
             slice = self.skey_extract(slice) # compress width and channels
             input_to_rnn.append(slice)
         for start, end in self.slices[1:5]:
             slice = features[:,:,:,start:end] # split width-wise 
+            slice = slice.contiguous()
             slice = self.nkey_extract(slice) # compress width and channels
             input_to_rnn.append(slice)
         for start, end in self.slices[5:]:
             slice = features[:,:,:,start:end] # split width-wise 
+            slice = slice.contiguous()
             slice = self.skey_extract(slice) # compress width and channels
             input_to_rnn.append(slice)
         
@@ -128,14 +131,17 @@ class DJMaxModel(nn.Module):
         input_to_rnn = []
         for start, end in self.slices[0:1]:
             slice = features[:,:,:,start:end] # split width-wise 
+            slice = slice.contiguous()
             slice = self.skey_extract(slice) # compress width and channels
             input_to_rnn.append(slice)
         for start, end in self.slices[1:5]:
             slice = features[:,:,:,start:end] # split width-wise 
+            slice = slice.contiguous()
             slice = self.nkey_extract(slice) # compress width and channels
             input_to_rnn.append(slice)
         for start, end in self.slices[5:]:
             slice = features[:,:,:,start:end] # split width-wise 
+            slice = slice.contiguous()
             slice = self.skey_extract(slice) # compress width and channels
             input_to_rnn.append(slice)
         
@@ -144,7 +150,7 @@ class DJMaxModel(nn.Module):
         
         # predict key triggers for each "track" sequence
         rnn_out, hidden = self.rnn(input_to_rnn, self.last_hidden)
-        self.last_hidden = hidden
+        self.last_hidden = hidden.contiguous().to(x.device)
         rnn_out = rnn_out.reshape(6, 1, self.hidden_size).permute(1, 0, 2)
         out = self.fc(rnn_out) # shape: 1, 6, 1
 
