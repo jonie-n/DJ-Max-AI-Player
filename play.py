@@ -132,7 +132,7 @@ class Player:
                     output = self.model.inference_forward(processed_frame)
                     prediction_np = torch.sigmoid(output).cpu().numpy()[0, -1]
 
-                    print([str(f"{i:.2f}") for i in prediction_np], f" {1/(time.time() - start_time):.2f} fps", end='\r')
+                    print([str(f"{i:.2f}") for i in prediction_np], f" {1/(time.time() - start_time):.2f} fps", end='       \r')
                     self.update_keys(prediction_np)
                     
         except KeyboardInterrupt:

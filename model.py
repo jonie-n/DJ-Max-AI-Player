@@ -13,23 +13,28 @@ using screen recordings of gameplay videos.
 Model Architecture:
 -------------------
 1. CNN Feature Extractor:
-   - Uses a partial ResNet-18 backbone pretrained on ImageNet.
-   - Input: frame of size (3 x 112 x 64)
-   - Output: 128-dimensional feature vector per frame
+    - Uses a partial ResNet-18 backbone pretrained on ImageNet.
+    - Input: frame of size (3 x 112 x 64)
+    - Output: 128-channel feature maps per frame
 
-2. GRU Sequence Model:
-   - A single-layer GRU processes the sequence of per-frame features.
-   - Captures short-term temporal dynamics across frames.
+2. Feature map processes:
+    - Split 128 feature maps horizontally to 4 chunks evenly. Group 1-2 and 3-4 
+      chunks into another 2 chunks. Perform Conv2d on each chunk to compress 
+      the channel dimension and width dimension both to 1.
+
+3. GRU Model:
+    - A multilayer GRU processes the sequence of per-frame features.
+    - Captures short-term temporal dynamics across frames.
 
 3. Fully Connected Output:
-   - A linear layer maps GRU outputs to 6 units (one for each key).
-   - Sigmoid activation (applied during evaluation) produces key probabilities ∈ [0, 1].
+    - A linear layer maps GRU hidden states to 6 units (one for each key).
+    - Sigmoid activation (applied during evaluation) produces key probabilities ∈ [0, 1].
 
 Design Notes:
 -------------
 - This is a multi-label prediction task (no softmax; uses sigmoid per key).
 - Input: tensor of shape (batch_size, T, 3, 112, 64), where T = sequence length.
-- Labels: binary matrix of shape (T, 6), one-hot per frame per key.
+- Labels: binary matrix of shape (T, 6), multi-hot per frame.
 """
 
 
